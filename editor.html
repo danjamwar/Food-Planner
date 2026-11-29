@@ -28,6 +28,12 @@
       <p id="unsupported" class="notice" hidden>This editor needs <strong>Google Chrome</strong> or <strong>Microsoft Edge</strong> to open and save files in a folder. Open <code>editor.html</code> in one of those.</p>
     </section>
 
+    <!-- View switcher -->
+    <div id="view-tabs" class="tabs editor-tabs" hidden>
+      <button type="button" class="tab active" data-view="recipes">Recipes</button>
+      <button type="button" class="tab" data-view="ingredients">Ingredients <span id="dup-badge" class="tab-badge" hidden></span></button>
+    </div>
+
     <!-- Editor -->
     <div id="workspace" class="editor-layout" hidden>
       <aside class="box recipe-list-box">
@@ -108,6 +114,56 @@
       </section>
     </div>
 
+    <!-- Ingredient tidy-up -->
+    <section id="ingredients-view" class="ing-view" hidden>
+      <div class="box">
+        <h2>Ingredient tidy-up</h2>
+        <p class="hint">Recipes are matched by ingredient name, so the same ingredient should always be written the same way. Merge or rename names here and every recipe that uses them is updated.</p>
+        <div id="tidy-status" class="tidy-status" hidden></div>
+      </div>
+
+      <div class="box">
+        <h3>Possible duplicates <span id="dup-count" class="count-pill"></span></h3>
+        <div id="dup-list"></div>
+      </div>
+
+      <div class="box">
+        <div class="ing-table-head">
+          <h3>All ingredients <span id="ing-count" class="count-pill"></span></h3>
+          <input id="ing-search" class="search" type="search" placeholder="Search ingredients…" />
+          <select id="ing-sort" class="search">
+            <option value="name">A–Z</option>
+            <option value="count">Most used</option>
+          </select>
+        </div>
+        <p class="hint">Tick names to merge them, or click <strong>Rename</strong>.</p>
+        <table class="ing-table">
+          <thead><tr><th></th><th>Ingredient</th><th>Used in</th><th></th></tr></thead>
+          <tbody id="ing-rows"></tbody>
+        </table>
+      </div>
+
+      <div id="merge-bar" class="merge-bar" hidden>
+        <span id="merge-label"></span>
+        <input id="merge-to" class="search" list="known-ingredients" placeholder="New name" />
+        <button type="button" id="merge-go" class="btn">Merge</button>
+        <button type="button" id="merge-clear" class="link-btn">Cancel</button>
+      </div>
+    </section>
+
+    <!-- Confirm ingredient change -->
+    <div id="confirm-merge" class="modal-backdrop" hidden>
+      <div class="modal box">
+        <h3 id="confirm-title"></h3>
+        <p id="confirm-text"></p>
+        <ul id="confirm-list" class="confirm-list"></ul>
+        <div class="btn-row">
+          <button type="button" id="confirm-yes" class="btn">Update recipes</button>
+          <button type="button" id="confirm-no" class="btn btn-secondary">Cancel</button>
+        </div>
+      </div>
+    </div>
+
     <!-- Unsaved changes prompt -->
     <div id="unsaved" class="modal-backdrop" hidden>
       <div class="modal box">
@@ -124,6 +180,7 @@
 
   <script src="js/vendor/js-yaml.min.js"></script>
   <script src="js/recipe-file.js"></script>
+  <script src="js/ingredient-tidy.js"></script>
   <script>
     const $ = (id) => document.getElementById(id);
     const form = $("recipe-form");
@@ -203,7 +260,8 @@
       await saveHandle(handle);
       $("folder-name").textContent = `📁 ${handle.name}`;
       $("start").hidden = true;
-      $("workspace").hidden = false;
+      $("view-tabs").hidden = false;
+      showView("recipes");
       await loadRecipes();
     }
 
@@ -226,6 +284,7 @@
       $("known-ingredients").innerHTML = [...new Set(recipes.flatMap((r) => (r.data?.ingredients || []).map((i) => norm(i.item))))]
         .filter(Boolean).sort().map((i) => `<option value="${escapeHtml(i)}">`).join("");
       renderList();
+      renderIngredients();
       if (selectId) selectRecipe(selectId, true);
     }
 
@@ -446,6 +505,221 @@
       $("save-status").textContent = `✓ Saved to _recipes/${id}.md${savedPhoto ? ` and images/${id}.jpg` : ""} at ${time}. Commit and push to put it on the live site.`;
       return true;
     }
+
+    // ================= Ingredient tidy-up =================
+    const IGNORE_KEY = "foodPlanner.tidyIgnored";
+    const loadIgnored = () => { try { return new Set(JSON.parse(localStorage.getItem(IGNORE_KEY)) || []); } catch { return new Set(); } };
+    const saveIgnored = (set) => { try { localStorage.setItem(IGNORE_KEY, JSON.stringify([...set])); } catch {} };
+    let selected = new Set();   // lower-case names ticked in the table
+    let expanded = new Set();   // names whose recipe list is open
+    let lastChange = null;      // for Undo: [{ file, text }]
+
+    function showView(view) {
+      document.querySelectorAll("#view-tabs .tab").forEach((t) => t.classList.toggle("active", t.dataset.view === view));
+      $("workspace").hidden = view !== "recipes";
+      $("ingredients-view").hidden = view !== "ingredients";
+      if (view === "ingredients") renderIngredients();
+    }
+    $("view-tabs").addEventListener("click", (e) => {
+      const t = e.target.closest(".tab");
+      if (t) guardUnsaved(() => showView(t.dataset.view));
+    });
+
+    // All ingredient names: lower-case name -> { name (as written most often), recipes: [{id,title}] }
+    function ingredientIndex() {
+      const index = new Map();
+      recipes.filter((r) => r.data).forEach((r) => {
+        const seen = new Set();
+        r.data.ingredients.forEach((i) => {
+          const lower = i.item.trim().toLowerCase();
+          if (!lower || seen.has(lower)) return;
+          seen.add(lower);
+          if (!index.has(lower)) index.set(lower, { lower, spellings: {}, recipes: [] });
+          const e = index.get(lower);
+          e.spellings[i.item.trim()] = (e.spellings[i.item.trim()] || 0) + 1;
+          e.recipes.push({ id: r.id, title: r.data.title });
+        });
+      });
+      index.forEach((e) => { e.name = Object.entries(e.spellings).sort((a, b) => b[1] - a[1])[0][0]; });
+      return index;
+    }
+
+    const groupSignature = (g) => g.slice().sort().join("|");
+
+    function renderIngredients() {
+      if (!recipesDir) return;
+      const index = ingredientIndex();
+      const ignored = loadIgnored();
+      const groups = TIDY.findDuplicateGroups([...index.keys()]).filter((g) => !ignored.has(groupSignature(g)));
+
+      // Badge on the tab
+      $("dup-badge").hidden = !groups.length;
+      $("dup-badge").textContent = groups.length;
+      $("dup-count").textContent = groups.length || "";
+
+      // Possible duplicates
+      $("dup-list").innerHTML = groups.length ? groups.map((g, gi) => {
+        const items = g.map((n) => index.get(n));
+        const best = items.slice().sort((a, b) => b.recipes.length - a.recipes.length || a.name.length - b.name.length)[0];
+        return `
+          <div class="dup-group" data-group="${gi}">
+            <div class="chips">${items.map((e) => `<span class="chip" title="${escapeHtml(e.recipes.map((r) => r.title).join(", "))}">${escapeHtml(e.name)} <em>${e.recipes.length}</em></span>`).join("")}</div>
+            <div class="dup-actions">
+              <label>Use <input class="search dup-target" list="known-ingredients" value="${escapeHtml(best.name)}" /></label>
+              <button type="button" class="btn btn-small" data-merge-group="${gi}">Merge</button>
+              <button type="button" class="link-btn" data-ignore-group="${gi}">Not the same</button>
+            </div>
+          </div>`;
+      }).join("") : `<p class="empty">No likely duplicates found. 🎉</p>`;
+      $("dup-list").groups = groups;
+
+      // Ignored groups can be brought back
+      if (ignored.size) $("dup-list").insertAdjacentHTML("beforeend",
+        `<p class="hint">${ignored.size} suggestion(s) hidden as "not the same". <button type="button" class="link-btn" id="unignore">Show them again</button></p>`);
+
+      // Table
+      const q = $("ing-search").value.trim().toLowerCase();
+      let rowsData = [...index.values()].filter((e) => !q || e.lower.includes(q));
+      rowsData.sort($("ing-sort").value === "count"
+        ? (a, b) => b.recipes.length - a.recipes.length || a.lower.localeCompare(b.lower)
+        : (a, b) => a.lower.localeCompare(b.lower));
+      $("ing-count").textContent = index.size;
+      selected = new Set([...selected].filter((n) => index.has(n)));
+      $("ing-rows").innerHTML = rowsData.map((e) => `
+        <tr class="${selected.has(e.lower) ? "selected" : ""}">
+          <td><input type="checkbox" data-select="${escapeHtml(e.lower)}" ${selected.has(e.lower) ? "checked" : ""} aria-label="Select ${escapeHtml(e.name)}" /></td>
+          <td>${escapeHtml(e.name)}${Object.keys(e.spellings).length > 1 ? ` <span class="hint">(${Object.keys(e.spellings).length} spellings)</span>` : ""}</td>
+          <td>
+            <button type="button" class="link-btn" data-expand="${escapeHtml(e.lower)}">${e.recipes.length} recipe${e.recipes.length === 1 ? "" : "s"}</button>
+            ${expanded.has(e.lower) ? `<div class="used-in">${e.recipes.map((r) => `<a href="#" data-open="${escapeHtml(r.id)}">${escapeHtml(r.title)}</a>`).join("")}</div>` : ""}
+          </td>
+          <td><button type="button" class="link-btn" data-rename="${escapeHtml(e.lower)}">Rename</button></td>
+        </tr>`).join("") || `<tr><td colspan="4" class="empty">No ingredients match.</td></tr>`;
+      renderMergeBar(index);
+    }
+
+    function renderMergeBar(index = ingredientIndex()) {
+      const names = [...selected].map((n) => index.get(n)?.name || n);
+      $("merge-bar").hidden = !selected.size;
+      if (!selected.size) return;
+      $("merge-label").innerHTML = selected.size === 1
+        ? `Rename <strong>${escapeHtml(names[0])}</strong> to`
+        : `Merge <strong>${names.map(escapeHtml).join("</strong>, <strong>")}</strong> into`;
+      $("merge-go").textContent = selected.size === 1 ? "Rename" : "Merge";
+    }
+
+    $("ing-search").addEventListener("input", () => renderIngredients());
+    $("ing-sort").addEventListener("change", () => renderIngredients());
+
+    $("ing-rows").addEventListener("click", (e) => {
+      const t = e.target;
+      if (t.dataset.select !== undefined) {
+        t.checked ? selected.add(t.dataset.select) : selected.delete(t.dataset.select);
+        t.closest("tr").classList.toggle("selected", t.checked);
+        if (selected.size && !$("merge-to").value) {
+          const idx = ingredientIndex();
+          const best = [...selected].map((n) => idx.get(n)).sort((a, b) => b.recipes.length - a.recipes.length)[0];
+          $("merge-to").value = best ? best.name : "";
+        }
+        renderMergeBar();
+      } else if (t.dataset.expand !== undefined) {
+        expanded.has(t.dataset.expand) ? expanded.delete(t.dataset.expand) : expanded.add(t.dataset.expand);
+        renderIngredients();
+      } else if (t.dataset.rename !== undefined) {
+        selected = new Set([t.dataset.rename]);
+        renderIngredients();
+        $("merge-to").value = ingredientIndex().get(t.dataset.rename)?.name || "";
+        $("merge-to").focus(); $("merge-to").select();
+      } else if (t.dataset.open !== undefined) {
+        e.preventDefault();
+        showView("recipes"); selectRecipe(t.dataset.open);
+      }
+    });
+
+    $("merge-clear").onclick = () => { selected.clear(); $("merge-to").value = ""; renderIngredients(); };
+    $("merge-go").onclick = () => {
+      const to = $("merge-to").value.trim();
+      if (!to) { $("merge-to").focus(); return; }
+      askToChange([...selected], to);
+    };
+    $("merge-to").addEventListener("keydown", (e) => { if (e.key === "Enter") $("merge-go").click(); });
+
+    $("dup-list").addEventListener("click", (e) => {
+      const groups = $("dup-list").groups || [];
+      if (e.target.dataset.mergeGroup !== undefined) {
+        const g = groups[e.target.dataset.mergeGroup];
+        const to = e.target.closest(".dup-group").querySelector(".dup-target").value.trim();
+        if (to) askToChange(g, to);
+      } else if (e.target.dataset.ignoreGroup !== undefined) {
+        const ignored = loadIgnored();
+        ignored.add(groupSignature(groups[e.target.dataset.ignoreGroup]));
+        saveIgnored(ignored); renderIngredients();
+      } else if (e.target.id === "unignore") {
+        saveIgnored(new Set()); renderIngredients();
+      }
+    });
+
+    // Show which recipes will change, then update them.
+    function askToChange(fromNames, to) {
+      const fromSet = new Set(fromNames.map((n) => n.toLowerCase()));
+      // Nothing to do if it's only renaming a name to itself (same spelling).
+      const index = ingredientIndex();
+      const sameOnly = fromSet.size === 1 && fromSet.has(to.toLowerCase()) &&
+        Object.keys(index.get(to.toLowerCase())?.spellings || {}).every((sp) => sp === to);
+      if (sameOnly) { showTidyStatus(`"${to}" is already called that.`); return; }
+
+      // Only recipes that will actually change (some may already use the new name).
+      const affected = recipes.filter((r) => r.data && TIDY.renameInRecipe(r.data.ingredients, fromSet, to).changed);
+      if (!affected.length) { showTidyStatus(`Nothing to change: those recipes already use "${to}".`); return; }
+      const names = fromNames.map((n) => index.get(n)?.name || n);
+      $("confirm-title").textContent = fromSet.size === 1 ? "Rename ingredient?" : "Merge ingredients?";
+      $("confirm-text").innerHTML = `${names.map((n) => `<strong>${escapeHtml(n)}</strong>`).join(", ")} → <strong>${escapeHtml(to)}</strong><br>This updates ${affected.length} recipe${affected.length === 1 ? "" : "s"}:`;
+      $("confirm-list").innerHTML = affected.map((r) => `<li>${escapeHtml(r.data.title)}</li>`).join("");
+      $("confirm-merge").hidden = false;
+      $("confirm-no").onclick = () => { $("confirm-merge").hidden = true; };
+      $("confirm-yes").onclick = async () => {
+        $("confirm-merge").hidden = true;
+        await applyChange(affected, fromSet, to, names);
+      };
+    }
+
+    async function applyChange(affected, fromSet, to, names) {
+      const undo = [];
+      let count = 0;
+      try {
+        for (const r of affected) {
+          const { ingredients, changed } = TIDY.renameInRecipe(r.data.ingredients, fromSet, to);
+          if (!changed) continue;
+          const oldText = await (await r.file.getFile()).text();
+          await writeFile(recipesDir, `${r.id}.md`, recipeToMarkdown({ ...r.data, ingredients }));
+          undo.push({ id: r.id, text: oldText });
+          count++;
+        }
+      } catch (err) {
+        showTidyStatus(`Something went wrong: ${err.message}. ${undo.length} recipe(s) were already updated. You can undo them below.`, true);
+      }
+      lastChange = undo;
+      selected.clear(); $("merge-to").value = "";
+      await loadRecipes(current && !current.isNew ? current.id : null);
+      if (count) showTidyStatus(`✓ ${names.map((n) => `"${n}"`).join(", ")} → "${to}" in ${count} recipe${count === 1 ? "" : "s"}.`, false, true);
+    }
+
+    function showTidyStatus(msg, isError = false, canUndo = false) {
+      const el = $("tidy-status");
+      el.hidden = false;
+      el.className = "tidy-status" + (isError ? " error-box" : "");
+      el.innerHTML = `${escapeHtml(msg)}${canUndo || (isError && lastChange?.length) ? ` <button type="button" class="link-btn" id="tidy-undo">Undo</button>` : ""}`;
+      el.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+
+    $("tidy-status").addEventListener("click", async (e) => {
+      if (e.target.id !== "tidy-undo" || !lastChange) return;
+      for (const u of lastChange) await writeFile(recipesDir, `${u.id}.md`, u.text);
+      const n = lastChange.length;
+      lastChange = null;
+      await loadRecipes(current && !current.isNew ? current.id : null);
+      showTidyStatus(`Undone. ${n} recipe${n === 1 ? "" : "s"} put back the way they were.`);
+    });
   </script>
 </body>
 </html>

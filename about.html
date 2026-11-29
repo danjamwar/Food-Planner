@@ -16,6 +16,7 @@
       <a class="logo" href="index.html">Food<span>Planner</span></a>
       <nav>
         <a href="index.html">Recipes</a>
+        <a href="plan.html">Meal plan <span class="plan-count" hidden></span></a>
         <a href="add.html">Add recipe</a>
         <a href="about.html" class="active">About</a>
       </nav>
@@ -33,10 +34,27 @@
       <ol class="steps">
         <li><strong>Pick a recipe</strong> and scroll down to see other recipes that use many of the same ingredients, ranked by match percentage.</li>
         <li><strong>Search by ingredients</strong> on the home page: tick what you have and see which recipes use the most of it.</li>
+        <li><strong>Plan your meals:</strong> click <strong>＋ Plan</strong> on any recipe, then open <a href="plan.html">Meal plan</a> for a combined shopping list.</li>
         <li><strong>Add or edit recipes</strong> right here on the site. See below for how.</li>
       </ol>
-      <h2>How matching is scored</h2>
-      <p>Two recipes are compared by their shared ingredients divided by all the unique ingredients across both. A higher percentage means more overlap.</p>
+      <h2>How matching works</h2>
+      <ul class="tips">
+        <li><strong>Similar names count as the same ingredient.</strong> "Carrot" matches "carrots", "chilli" matches "chili", "ground cumin" matches "cumin", and "stock" matches "broth".</li>
+        <li><strong>Pantry basics are ignored.</strong> Two recipes aren't "similar" just because both use salt, oil or water. The list of basics is <code>staples</code> in <code>_config.yml</code> on GitHub, and you can add to it or remove from it.</li>
+        <li><strong>Rare ingredients count for more.</strong> Sharing gochujang or kimchi says more than sharing garlic, so those matches score higher.</li>
+      </ul>
+      <p class="hint">The match percentage is the weighted share of ingredients the two recipes have in common.</p>
+    </div>
+
+    <div class="box about-box" id="plan">
+      <h2>Meal plan and shopping list</h2>
+      <ol class="steps">
+        <li>Click <strong>＋ Plan</strong> on the recipes you want to cook (on the home page or on a recipe). Click again to take one out.</li>
+        <li>Open <a href="plan.html">Meal plan</a>. It shows your meals and suggests other recipes that use ingredients you're already buying.</li>
+        <li>The <strong>shopping list</strong> combines every ingredient. Amounts are added up where they can be (e.g. 1 tbsp + 2 tbsp = 3 tbsp). Otherwise each recipe's amount is listed. Pantry basics sit in their own "check you have these" section.</li>
+        <li>To take it shopping, scan the <strong>QR code</strong> with your phone or use <strong>Copy link</strong>. The plan opens on your phone, and you tick items off as you go. Ticked items move to the bottom.</li>
+      </ol>
+      <p class="hint">Your plan is saved in the browser you made it in. Each device keeps its own ticks.</p>
     </div>
 
     <div class="box about-box" id="adding">
@@ -103,6 +121,8 @@
         <li>Pick a recipe from the list, or click <strong>+ New</strong>. Make your changes and click <strong>Save</strong> (or press <kbd>Ctrl</kbd>+<kbd>S</kbd>). Photos are resized and saved into the <code>images</code> folder.</li>
         <li>Commit and push the changes (e.g. in GitHub Desktop) to put them on the live site.</li>
       </ol>
+      <h3>Tidying up ingredient names</h3>
+      <p>The editor's <strong>Ingredients</strong> tab lists every ingredient and how many recipes use it, and suggests likely duplicates (e.g. "carrot" and "carrots", or "cumin" and "ground cumin"). Merge or rename them and every recipe that uses them is updated, so matching stays accurate. Click <strong>Not the same</strong> to hide a wrong suggestion, and <strong>Undo</strong> if you change your mind.</p>
       <p class="hint">The offline editor isn't part of the website. It only works when opened from your folder.</p>
     </div>
   </main>
@@ -111,6 +131,8 @@
 
   <script src="js/recipes.js?v={{ site.time | date: "%s" }}"></script>
   <script src="js/recipe-file.js?v={{ site.time | date: "%s" }}"></script>
+  <script src="js/ingredient-tidy.js?v={{ site.time | date: "%s" }}"></script>
   <script src="js/app.js?v={{ site.time | date: "%s" }}"></script>
+  <script src="js/plan.js?v={{ site.time | date: "%s" }}"></script>
 </body>
 </html>

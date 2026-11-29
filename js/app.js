@@ -195,42 +195,89 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 });
 
-function ingredientSet(recipe) {
-  return new Set(recipe.ingredients.map((i) => norm(i.item)));
+// ---------- Matching ----------
+// Ingredients are compared by a simplified "key", so "carrot" matches "carrots", "chilli" matches "chili",
+// and "ground cumin" matches "cumin" (see js/ingredient-tidy.js).
+// Pantry basics (the "staples" list in _config.yml) don't count towards matches.
+// Rare ingredients count for more than common ones: sharing gochujang says more than sharing garlic.
+const DEFAULT_STAPLES = ["water", "salt", "pepper", "black pepper", "salt and pepper", "oil", "olive oil",
+  "vegetable oil", "cooking oil", "canola oil", "sugar", "ice"];
+
+function ingKey(name) {
+  return typeof TIDY !== "undefined" ? TIDY.key(name) : norm(name);
 }
+
+function isStaple(name) {
+  const list = Array.isArray(window.STAPLES) && window.STAPLES.length ? window.STAPLES : DEFAULT_STAPLES;
+  if (!isStaple.keys || isStaple.list !== list) { isStaple.keys = new Set(list.map(ingKey)); isStaple.list = list; }
+  return isStaple.keys.has(ingKey(name));
+}
+
+// A recipe's ingredients for matching: key -> name (basics left out).
+function matchKeys(recipe) {
+  const map = new Map();
+  recipe.ingredients.forEach((i) => {
+    const name = i.item.trim();
+    if (!name || isStaple(name)) return;
+    const k = ingKey(name);
+    if (k && !map.has(k)) map.set(k, name.toLowerCase());
+  });
+  return map;
+}
+
+// Weight for each ingredient: used in fewer recipes = counts for more.
+function ingredientWeights() {
+  const used = new Map();
+  window.RECIPES.forEach((r) => matchKeys(r).forEach((_, k) => used.set(k, (used.get(k) || 0) + 1)));
+  const total = Math.max(window.RECIPES.length, 1);
+  return (k) => Math.log(1 + total / (used.get(k) || 1));
+}
+
+const weightOf = (keys, w) => [...keys].reduce((sum, k) => sum + w(k), 0);
 
 function getRecipe(id) {
   return window.RECIPES.find((r) => r.id === id);
 }
 
-// All unique ingredient names across every recipe, sorted A–Z.
+// All unique ingredient names across every recipe, sorted A–Z (used for typing suggestions).
 function allIngredients() {
   const set = new Set();
-  window.RECIPES.forEach((r) => ingredientSet(r).forEach((i) => set.add(i)));
+  window.RECIPES.forEach((r) => r.ingredients.forEach((i) => i.item.trim() && set.add(norm(i.item))));
   return [...set].sort();
 }
 
-// Recipes similar to `recipe`, ranked by Jaccard similarity (shared / total unique).
+// Ingredients to pick from on the home page: one entry per key, basics left out.
+function ingredientChoices() {
+  const byKey = new Map();
+  window.RECIPES.forEach((r) => matchKeys(r).forEach((name, k) => {
+    if (!byKey.has(k)) byKey.set(k, {});
+    byKey.get(k)[name] = (byKey.get(k)[name] || 0) + 1;
+  }));
+  return [...byKey].map(([key, names]) => ({ key, name: Object.entries(names).sort((a, b) => b[1] - a[1])[0][0] }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
+
+// Recipes similar to `recipe`: weighted share of ingredients in common (0–1).
 function similarRecipes(recipe) {
-  const base = ingredientSet(recipe);
+  const w = ingredientWeights();
+  const base = matchKeys(recipe);
   return window.RECIPES.filter((r) => r.id !== recipe.id)
     .map((r) => {
-      const other = ingredientSet(r);
-      const shared = [...base].filter((i) => other.has(i));
-      const union = new Set([...base, ...other]);
-      return { recipe: r, shared, score: shared.length / union.size };
+      const other = matchKeys(r);
+      const shared = [...base.keys()].filter((k) => other.has(k)).sort((a, b) => w(b) - w(a));
+      const union = new Set([...base.keys(), ...other.keys()]);
+      return { recipe: r, shared: shared.map((k) => base.get(k)), score: union.size ? weightOf(shared, w) / weightOf(union, w) : 0 };
     })
     .filter((m) => m.shared.length > 0)
     .sort((a, b) => b.score - a.score);
 }
 
-// Recipes ranked by how many of the chosen ingredients they use.
-function recipesUsing(chosen) {
-  const picked = chosen.map(norm);
+// Recipes ranked by how many of the chosen ingredients (keys) they use.
+function recipesUsing(chosenKeys) {
   return window.RECIPES.map((r) => {
-    const set = ingredientSet(r);
-    const shared = picked.filter((i) => set.has(i));
-    return { recipe: r, shared, score: shared.length / set.size };
+    const keys = matchKeys(r);
+    const shared = chosenKeys.filter((k) => keys.has(k));
+    return { recipe: r, shared: shared.map((k) => keys.get(k)), needed: keys.size, score: keys.size ? shared.length / keys.size : 0 };
   })
     .filter((m) => m.shared.length > 0)
     .sort((a, b) => b.shared.length - a.shared.length || b.score - a.score);
@@ -265,14 +312,16 @@ function recipeCard(r, match) {
            .join("")}</div>
        </div>`
     : "";
+  const href = `recipe.html?id=${encodeURIComponent(r.id)}`;
   return `
-    <a class="card" href="recipe.html?id=${encodeURIComponent(r.id)}">
+    <article class="card">
       ${imageSrc(r) ? `<img class="card-img" src="${escapeHtml(imageSrc(r))}" alt="" loading="lazy" />` : ""}
       <div class="card-body">
-        <h3>${escapeHtml(r.title)}</h3>
+        <h3><a class="card-link" href="${href}">${escapeHtml(r.title)}</a></h3>
         <p>${escapeHtml(r.description)}</p>
         ${recipeMeta(r)}
         ${matchHtml}
       </div>
-    </a>`;
+      ${typeof planButton === "function" ? planButton(r.id) : ""}
+    </article>`;
 }

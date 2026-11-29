@@ -10,6 +10,23 @@ collections:
 # detects this by itself, but you can set it here to be safe.
 github_repo:
 
+# Pantry basics. These don't count when matching similar recipes, and go in a
+# separate "check you have these" section of the shopping list.
+# Add or remove items as you like (one per line, starting with "- ").
+staples:
+  - water
+  - salt
+  - pepper
+  - black pepper
+  - salt and pepper
+  - oil
+  - olive oil
+  - vegetable oil
+  - cooking oil
+  - canola oil
+  - sugar
+  - ice
+
 exclude:
   - README.md
   - LICENSE

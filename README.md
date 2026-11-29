@@ -34,6 +34,16 @@ ingredients:
 - **`image`** is optional. Photos live in the `images` folder and are named after the recipe (`images/beef-tacos.jpg`). A full web link works too. Recipes without one just show no picture.
 - **Adding new fields is fine**, e.g. `cuisine: Italian` or `image: images/tacos.jpg`. Recipes without the field still work. A page just needs updating to show it.
 
+## Meal plan and shopping list
+
+Click **＋ Plan** on recipes, then open **Meal plan** (`plan.html`). It shows your meals, suggests recipes that reuse what you're buying, and builds a combined shopping list with tick-off boxes (made for phones). **Send to your phone** gives a QR code and a link (`plan.html#plan=id1,id2`) that opens the same plan on another device. The plan and ticks are stored in the browser.
+
+## How matching works
+
+- Ingredient names are compared by a simplified key, so plurals, spelling variants, synonyms and words like "ground"/"fresh" don't stop a match (`js/ingredient-tidy.js`).
+- Pantry basics listed under `staples:` in `_config.yml` are ignored for matching and go in a separate shopping-list section. Edit that list as you like.
+- Each ingredient is weighted by how rare it is across all recipes, so sharing an unusual ingredient counts for more.
+
 ## Adding or editing a recipe
 
 Use **Add recipe** on the live site, or **Edit recipe** on any recipe page. You can choose a photo in the form. It's resized automatically and saved as `images/<recipe-id>.jpg`.
@@ -60,6 +70,8 @@ After saving, the form walks you through it:
 
 Open `editor.html` from this folder in **Chrome or Edge** (double-click it). Click **Select your Food-Planner folder** and allow access. You can then pick any recipe (or **+ New**), edit it in a form and **Save** (Ctrl+S). Changes and photos are written straight into `_recipes` and `images`. Commit and push to publish them. Any extra fields in a recipe file (e.g. `cuisine`) are kept. `editor.html` is excluded from the website.
 
+The editor's **Ingredients** tab lists every ingredient name with the recipes that use it, suggests likely duplicates (plurals, spelling variants like chilli/chili, synonyms like cilantro/coriander, "ground cumin" vs "cumin", small typos), and lets you merge or rename names across all recipe files at once, with a preview and Undo.
+
 ### By hand
 
 Copy a file in `_recipes`, rename it and edit it. Put any photo in `images` and add an `image:` line. Then commit and push.
@@ -72,6 +84,7 @@ _recipes/      One .md file per recipe  <- add recipes here
 images/        Recipe photos
 index.html     Home: browse/search recipes + "search by ingredients"
 recipe.html    Recipe detail (recipe.html?id=...) + similar recipes
+plan.html      Meal plan + shopping list
 add.html       Add/edit form (on the website)
 editor.html    Offline editor (open from your folder in Chrome/Edge)
 about.html     How it works
@@ -80,6 +93,9 @@ js/recipes.js  Template that GitHub Pages turns into the recipe list
 js/app.js      Shared code (matching, saving, GitHub links)
 js/github.js   Saving straight to GitHub (token, one-commit upload)
 js/recipe-file.js  Reading/writing recipe files and resizing photos (site + editor)
+js/ingredient-tidy.js  Ingredient name keys (matching), duplicate suggestions + renaming (editor)
+js/plan.js     Meal plan storage, plan buttons, shopping list
+js/vendor/qrcode.js  QR codes for "Send to your phone" (MIT)
 js/vendor/     js-yaml (reads recipe files in the offline editor)
 ```
 

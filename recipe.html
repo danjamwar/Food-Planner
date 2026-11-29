@@ -16,6 +16,7 @@
       <a class="logo" href="index.html">Food<span>Planner</span></a>
       <nav>
         <a href="index.html">Recipes</a>
+        <a href="plan.html">Meal plan <span class="plan-count" hidden></span></a>
         <a href="add.html">Add recipe</a>
         <a href="about.html">About</a>
       </nav>
@@ -28,7 +29,9 @@
 
   <script src="js/recipes.js?v={{ site.time | date: "%s" }}"></script>
   <script src="js/recipe-file.js?v={{ site.time | date: "%s" }}"></script>
+  <script src="js/ingredient-tidy.js?v={{ site.time | date: "%s" }}"></script>
   <script src="js/app.js?v={{ site.time | date: "%s" }}"></script>
+  <script src="js/plan.js?v={{ site.time | date: "%s" }}"></script>
   <script>
     const root = document.getElementById("recipe-root");
     const id = new URLSearchParams(location.search).get("id");
@@ -54,7 +57,10 @@
             ${recipeMeta(r)}
             <div class="chips">${r.tags.map((t) => `<span class="chip">${escapeHtml(t)}</span>`).join("")}</div>
           </div>
-          <a class="btn btn-secondary edit-btn" href="add.html?edit=${encodeURIComponent(r.id)}">✎ Edit recipe</a>
+          <div class="hero-actions">
+            ${planButton(r.id, true)}
+            <a class="btn btn-secondary edit-btn" href="add.html?edit=${encodeURIComponent(r.id)}">✎ Edit recipe</a>
+          </div>
         </section>
 
         <div class="recipe-layout">

@@ -3,6 +3,7 @@
 # Don't add recipes here: add a new .md file to the _recipes folder instead.
 ---
 window.GITHUB_REPO = {{ site.github_repo | default: site.github.repository_nwo | jsonify }};
+window.STAPLES = {{ site.staples | jsonify }};
 window.RECIPES = [
 {%- for r in site.recipes %}
   {

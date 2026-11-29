@@ -1,0 +1,144 @@
+// Ingredient tidy-up helpers for the offline editor (editor.html).
+// Finds ingredient names that are probably the same thing, e.g. "spring onion" / "spring onions",
+// "chilli" / "chili", "cumin" / "ground cumin", "cilantro" / "coriander".
+// These are only suggestions: you choose what gets merged.
+
+const TIDY = (() => {
+  // Different words for the same ingredient (left side is treated as the right side).
+  const SYNONYMS = {
+    "cilantro": "coriander",
+    "scallion": "spring onion",
+    "green onion": "spring onion",
+    "shallot green": "spring onion",
+    "shrimp": "prawn",
+    "bell pepper": "capsicum",
+    "courgette": "zucchini",
+    "aubergine": "eggplant",
+    "arugula": "rocket",
+    "garbanzo bean": "chickpea",
+    "cornstarch": "cornflour",
+    "powdered sugar": "icing sugar",
+    "confectioners sugar": "icing sugar",
+    "ground beef": "beef mince",
+    "minced beef": "beef mince",
+    "ground pork": "pork mince",
+    "minced pork": "pork mince",
+    "ground chicken": "chicken mince",
+    "minced chicken": "chicken mince",
+    "ground lamb": "lamb mince",
+    "minced lamb": "lamb mince",
+    "heavy cream": "thickened cream",
+    "double cream": "thickened cream",
+    "stock": "broth"
+  };
+
+  // Spelling variants of single words.
+  const SPELLING = {
+    "chilli": "chili", "chile": "chili", "chillies": "chili", "chilies": "chili",
+    "yoghurt": "yogurt", "coriandre": "coriander", "tumeric": "turmeric",
+    "zuchini": "zucchini", "parmesan": "parmesan", "parmigiano": "parmesan"
+  };
+
+  // Words that describe how an ingredient is prepared, not what it is.
+  const DESCRIPTORS = new Set([
+    "ground", "fresh", "dried", "dry", "raw", "chopped", "minced", "sliced", "diced", "grated",
+    "frozen", "whole", "large", "small", "medium", "finely", "roughly", "toasted", "unsalted",
+    "salted", "crushed", "shredded", "peeled", "cooked", "canned", "tinned", "organic", "extra"
+  ]);
+  const FILLER = new Set(["or", "and", "and/or", "of", "with", "a", "the"]);
+
+  function singular(word) {
+    if (word.length <= 3) return word;
+    if (/ies$/.test(word) && word.length > 4) return word.slice(0, -3) + "y";
+    if (/oes$/.test(word)) return word.slice(0, -2);
+    if (/(ch|sh|x|ss|z)es$/.test(word)) return word.slice(0, -2);
+    if (/s$/.test(word) && !/(ss|us|is)$/.test(word)) return word.slice(0, -1);
+    return word;
+  }
+
+  // A simplified "comparison key" for a name. Names with the same key are probably the same.
+  function key(name) {
+    let s = String(name).toLowerCase()
+      .replace(/\(.*?\)/g, " ")        // drop notes in brackets: "peanuts (with skin)"
+      .replace(/[-_/,.]/g, " ")
+      .replace(/\s+/g, " ").trim();
+    let words = s.split(" ").filter((w) => w && !FILLER.has(w)).map(singular).map((w) => SPELLING[w] || w);
+    s = words.join(" ");
+    if (SYNONYMS[s]) s = SYNONYMS[s];
+    words = s.split(" ");
+    const core = words.filter((w) => !DESCRIPTORS.has(w));
+    if (core.length) words = core;
+    s = words.join(" ");
+    if (SYNONYMS[s]) s = SYNONYMS[s];
+    return s.replace(/ /g, ""); // "cous cous" = "couscous"
+  }
+
+  function distance(a, b) {
+    if (Math.abs(a.length - b.length) > 2) return 99;
+    const prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+    for (let i = 1; i <= a.length; i++) {
+      let diag = prev[0];
+      prev[0] = i;
+      for (let j = 1; j <= b.length; j++) {
+        const tmp = prev[j];
+        prev[j] = Math.min(prev[j] + 1, prev[j - 1] + 1, diag + (a[i - 1] === b[j - 1] ? 0 : 1));
+        diag = tmp;
+      }
+    }
+    return prev[b.length];
+  }
+
+  // Likely typos: "corriander" vs "coriander".
+  function closeEnough(a, b) {
+    const len = Math.min(a.length, b.length);
+    if (len < 5) return false;
+    return distance(a, b) <= (len >= 10 ? 2 : 1);
+  }
+
+  // names: array of distinct (lower-case) ingredient names.
+  // Returns groups (arrays of names) that are probably duplicates of each other.
+  function findDuplicateGroups(names) {
+    const parent = new Map(names.map((n) => [n, n]));
+    const find = (n) => (parent.get(n) === n ? n : (parent.set(n, find(parent.get(n))), parent.get(n)));
+    const join = (a, b) => parent.set(find(a), find(b));
+    const keys = names.map((n) => [n, key(n)]);
+    for (let i = 0; i < keys.length; i++) {
+      for (let j = i + 1; j < keys.length; j++) {
+        const [a, ka] = keys[i], [b, kb] = keys[j];
+        if (ka === kb || closeEnough(ka, kb)) join(a, b);
+      }
+    }
+    const groups = new Map();
+    names.forEach((n) => {
+      const root = find(n);
+      if (!groups.has(root)) groups.set(root, []);
+      groups.get(root).push(n);
+    });
+    return [...groups.values()].filter((g) => g.length > 1).map((g) => g.sort());
+  }
+
+  // Rename ingredients in one recipe. fromSet: lower-case names to replace; to: new name.
+  // If the recipe ends up with the same ingredient twice, the rows are combined ("1 tbsp + 2 tsp").
+  function renameInRecipe(ingredients, fromSet, to) {
+    const out = [];
+    let changed = false;
+    for (const ing of ingredients) {
+      const lower = ing.item.trim().toLowerCase();
+      const item = fromSet.has(lower) ? to : ing.item;
+      if (item !== ing.item) changed = true;
+      const existing = out.find((o) => o.item.trim().toLowerCase() === item.trim().toLowerCase());
+      if (existing && fromSet.has(lower)) {
+        const qtys = [existing.qty, ing.qty].map((q) => q.trim()).filter(Boolean);
+        existing.qty = [...new Set(qtys)].join(" + ");
+        changed = true;
+      } else {
+        out.push({ item, qty: ing.qty });
+      }
+    }
+    return { ingredients: out, changed };
+  }
+
+  return { key, findDuplicateGroups, renameInRecipe };
+})();
+
+if (typeof module !== "undefined") module.exports = TIDY;

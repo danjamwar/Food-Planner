@@ -16,6 +16,7 @@
       <a class="logo" href="index.html">Food<span>Planner</span></a>
       <nav>
         <a href="index.html" class="active">Recipes</a>
+        <a href="plan.html">Meal plan <span class="plan-count" hidden></span></a>
         <a href="add.html">Add recipe</a>
         <a href="about.html">About</a>
       </nav>
@@ -41,7 +42,7 @@
 
     <!-- Pantry -->
     <section id="pantry" class="panel" hidden>
-      <p>Select the ingredients you have:</p>
+      <p>Select the ingredients you have. Basics like salt, oil and water are assumed.</p>
       <div id="ingredient-picker" class="chips"></div>
       <div class="picker-actions">
         <span id="picked-count">0 selected</span>
@@ -55,7 +56,9 @@
 
   <script src="js/recipes.js?v={{ site.time | date: "%s" }}"></script>
   <script src="js/recipe-file.js?v={{ site.time | date: "%s" }}"></script>
+  <script src="js/ingredient-tidy.js?v={{ site.time | date: "%s" }}"></script>
   <script src="js/app.js?v={{ site.time | date: "%s" }}"></script>
+  <script src="js/plan.js?v={{ site.time | date: "%s" }}"></script>
   <script>
     // Tabs
     document.querySelectorAll(".tab").forEach((tab) => {
@@ -91,8 +94,8 @@
     const selected = new Set();
 
     function renderPicker() {
-      picker.innerHTML = allIngredients()
-        .map((i) => `<button class="chip${selected.has(i) ? " selected" : ""}" data-item="${escapeHtml(i)}">${escapeHtml(i)}</button>`)
+      picker.innerHTML = ingredientChoices()
+        .map((i) => `<button class="chip${selected.has(i.key) ? " selected" : ""}" data-item="${escapeHtml(i.key)}">${escapeHtml(i.name)}</button>`)
         .join("");
     }
     renderPicker();
@@ -124,7 +127,7 @@
             .map((m) =>
               recipeCard(m.recipe, {
                 shared: m.shared,
-                label: `Uses ${m.shared.length} of your ingredients (${m.shared.length}/${m.recipe.ingredients.length} needed)`
+                label: `Uses ${m.shared.length} of your ingredients (${m.shared.length} of ${m.needed} needed)`
               })
             )
             .join("")

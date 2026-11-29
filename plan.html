@@ -1,0 +1,242 @@
+---
+# GitHub Pages fills in the ?v=... numbers below each time the site is built, so browsers
+# always load matching versions of the scripts (no mixing of old and new files).
+---
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Meal plan · Food Planner</title>
+  <link rel="stylesheet" href="css/styles.css?v={{ site.time | date: "%s" }}" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="container">
+      <a class="logo" href="index.html">Food<span>Planner</span></a>
+      <nav>
+        <a href="index.html">Recipes</a>
+        <a href="plan.html" class="active">Meal plan <span class="plan-count" hidden></span></a>
+        <a href="add.html">Add recipe</a>
+        <a href="about.html">About</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <h1>Meal plan</h1>
+      <p>Pick this week's meals and get one shopping list. Tick items off as you shop.</p>
+    </section>
+
+    <!-- Shared plan arriving from a link -->
+    <div id="incoming" class="box incoming" hidden>
+      <p><strong>Open the shared meal plan?</strong> <span id="incoming-text"></span></p>
+      <div class="btn-row">
+        <button type="button" id="incoming-use" class="btn">Use this plan</button>
+        <button type="button" id="incoming-keep" class="btn btn-secondary">Keep my current plan</button>
+      </div>
+    </div>
+
+    <div id="plan-empty" class="box empty-plan" hidden>
+      <h2>Your plan is empty</h2>
+      <p>Click <strong>＋ Plan</strong> on any recipe to add it here.</p>
+      <p><a class="btn" href="index.html">Browse recipes</a></p>
+    </div>
+
+    <div id="plan-layout" class="plan-layout" hidden>
+      <div class="plan-col">
+        <section class="box">
+          <div class="section-head">
+            <h2>This week's meals <span id="meal-count" class="count-pill"></span></h2>
+            <button type="button" id="clear-plan" class="link-btn danger">Clear plan</button>
+          </div>
+          <ul id="meal-list" class="meal-list"></ul>
+          <p id="missing-note" class="hint" hidden></p>
+        </section>
+
+        <section class="box" id="suggest-box">
+          <h2>Goes well with your plan</h2>
+          <p class="hint">These use ingredients you're already buying.</p>
+          <div id="suggestions"></div>
+        </section>
+
+        <section class="box">
+          <h2>Send to your phone</h2>
+          <p class="hint">Open this plan and shopping list on another device. Ticks are kept separately on each device.</p>
+          <div class="share">
+            <div id="qr" class="qr" aria-label="QR code for this plan"></div>
+            <div class="share-actions">
+              <p>Scan the code with your phone's camera, or send yourself the link.</p>
+              <div class="btn-row">
+                <button type="button" id="share-btn" class="btn" hidden>Share…</button>
+                <button type="button" id="copy-link" class="btn btn-secondary">Copy link</button>
+              </div>
+              <p id="share-msg" class="hint"></p>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <section class="box shop-box">
+        <div class="section-head">
+          <h2>Shopping list</h2>
+          <span id="shop-progress" class="hint"></span>
+        </div>
+        <ul id="shop-list" class="shop-list"></ul>
+        <details id="basics" class="basics">
+          <summary>Pantry basics: check you have these <span id="basics-count" class="count-pill"></span></summary>
+          <ul id="basics-list" class="shop-list"></ul>
+        </details>
+        <div class="btn-row">
+          <button type="button" id="untick" class="link-btn">Untick everything</button>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">Food Planner · Hosted on GitHub Pages</footer>
+
+  <script src="js/recipes.js?v={{ site.time | date: "%s" }}"></script>
+  <script src="js/recipe-file.js?v={{ site.time | date: "%s" }}"></script>
+  <script src="js/ingredient-tidy.js?v={{ site.time | date: "%s" }}"></script>
+  <script src="js/app.js?v={{ site.time | date: "%s" }}"></script>
+  <script src="js/plan.js?v={{ site.time | date: "%s" }}"></script>
+  <script src="js/vendor/qrcode.js?v={{ site.time | date: "%s" }}"></script>
+  <script>
+    const $ = (id) => document.getElementById(id);
+
+    // ---------- A plan shared by link: plan.html#plan=id1,id2 ----------
+    function handleIncoming() {
+      const m = location.hash.match(/plan=([^&]*)/);
+      if (!m) return;
+      const ids = decodeURIComponent(m[1]).split(",").filter((id) => id && getRecipe(id));
+      const clearHash = () => history.replaceState(null, "", location.pathname + location.search);
+      const current = planRecipes().map((r) => r.id);
+      const same = ids.length === current.length && ids.every((id) => current.includes(id));
+      if (!ids.length || same) { clearHash(); return; }
+      if (!current.length) { savePlan(ids); clearHash(); return; }
+      $("incoming-text").textContent = `It has ${ids.length} meal${ids.length === 1 ? "" : "s"}, and will replace the ${current.length} in your current plan.`;
+      $("incoming").hidden = false;
+      $("incoming-use").onclick = () => { savePlan(ids); clearHash(); $("incoming").hidden = true; render(); };
+      $("incoming-keep").onclick = () => { clearHash(); $("incoming").hidden = true; };
+    }
+    handleIncoming();
+    // A plan link opened while this page is already open only changes the "#..." part.
+    window.addEventListener("hashchange", () => { handleIncoming(); render(); });
+
+    // ---------- Drawing the page ----------
+    function render() {
+      const meals = planRecipes();
+      const missing = loadPlan().length - meals.length;
+      $("plan-empty").hidden = meals.length > 0;
+      $("plan-layout").hidden = meals.length === 0;
+      updatePlanUI();
+      if (!meals.length) return;
+
+      // Meals
+      $("meal-count").textContent = meals.length;
+      $("meal-list").innerHTML = meals.map((r) => `
+        <li>
+          <a href="recipe.html?id=${encodeURIComponent(r.id)}">${escapeHtml(r.title)}</a>
+          ${recipeMeta(r)}
+          <button type="button" class="remove" data-remove="${escapeHtml(r.id)}" aria-label="Remove ${escapeHtml(r.title)}">✕</button>
+        </li>`).join("");
+      $("missing-note").hidden = missing <= 0;
+      $("missing-note").textContent = missing > 0 ? `${missing} recipe(s) in your plan aren't on the site any more and were skipped.` : "";
+
+      // Suggestions
+      const sugg = planSuggestions();
+      $("suggest-box").hidden = !sugg.length;
+      $("suggestions").innerHTML = sugg.map((s) => `
+        <div class="suggestion">
+          <div>
+            <a href="recipe.html?id=${encodeURIComponent(s.recipe.id)}"><strong>${escapeHtml(s.recipe.title)}</strong></a>
+            <div class="hint">Uses ${s.shared.length} you're buying${s.extra ? `, plus ${s.extra} more` : ""}:</div>
+            <div class="chips">${s.shared.map((n) => `<span class="chip chip-shared">${escapeHtml(n)}</span>`).join("")}</div>
+          </div>
+          ${planButton(s.recipe.id)}
+        </div>`).join("");
+
+      renderShopping(meals);
+      renderShare(meals);
+    }
+
+    function itemHtml(it, ticks) {
+      const ticked = !!ticks[it.key];
+      const detail = it.total
+        ? `<span class="qty-total">${escapeHtml(it.total)}</span> <span class="hint">· ${it.uses.map((u) => escapeHtml(u.recipe)).join(", ")}</span>`
+        : it.uses.map((u) => `${u.qty ? `<span class="qty-total">${escapeHtml(u.qty)}</span> ` : ""}<span class="hint">${escapeHtml(u.recipe)}</span>`).join("<br>");
+      return `
+        <li class="${ticked ? "ticked" : ""}">
+          <label>
+            <input type="checkbox" data-tick="${escapeHtml(it.key)}" ${ticked ? "checked" : ""} />
+            <span class="shop-text"><span class="shop-name">${escapeHtml(it.name)}</span><span class="shop-detail">${detail}</span></span>
+          </label>
+        </li>`;
+    }
+
+    function renderShopping(meals) {
+      const { toBuy, basics } = buildShoppingList(meals);
+      const ticks = loadTicks();
+      const order = (list) => [...list.filter((i) => !ticks[i.key]), ...list.filter((i) => ticks[i.key])];
+      $("shop-list").innerHTML = order(toBuy).map((it) => itemHtml(it, ticks)).join("");
+      $("basics-list").innerHTML = order(basics).map((it) => itemHtml(it, ticks)).join("");
+      $("basics").hidden = !basics.length;
+      $("basics-count").textContent = basics.length;
+      const done = toBuy.filter((i) => ticks[i.key]).length;
+      $("shop-progress").textContent = `${done} of ${toBuy.length} ticked`;
+    }
+
+    // ---------- Share ----------
+    function planLink(meals) {
+      return `${location.origin}${location.pathname}#plan=${meals.map((r) => r.id).join(",")}`;
+    }
+    function renderShare(meals) {
+      const link = planLink(meals);
+      try {
+        const qr = qrcode(0, "M");
+        qr.addData(link);
+        qr.make();
+        $("qr").innerHTML = qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
+      } catch { $("qr").innerHTML = ""; }
+      $("share-btn").hidden = !navigator.share;
+    }
+    $("copy-link").onclick = async () => {
+      try { await navigator.clipboard.writeText(planLink(planRecipes())); $("share-msg").textContent = "Link copied. Paste it into a message or email to yourself."; }
+      catch { $("share-msg").textContent = planLink(planRecipes()); }
+    };
+    $("share-btn").onclick = async () => {
+      try { await navigator.share({ title: "My meal plan", text: "This week's meal plan and shopping list", url: planLink(planRecipes()) }); } catch {}
+    };
+
+    // ---------- Actions ----------
+    document.addEventListener("change", (e) => {
+      const key = e.target.dataset.tick;
+      if (key === undefined) return;
+      const ticks = loadTicks();
+      e.target.checked ? (ticks[key] = true) : delete ticks[key];
+      saveTicks(ticks);
+      // Let the tick show for a moment before moving the item down the list.
+      e.target.closest("li").classList.toggle("ticked", e.target.checked);
+      setTimeout(() => renderShopping(planRecipes()), 350);
+    });
+    $("meal-list").addEventListener("click", (e) => {
+      const id = e.target.dataset.remove;
+      if (id) { savePlan(loadPlan().filter((x) => x !== id)); render(); }
+    });
+    $("untick").onclick = () => { saveTicks({}); renderShopping(planRecipes()); };
+
+    let clearArmed = false;
+    $("clear-plan").onclick = () => {
+      if (!clearArmed) { clearArmed = true; $("clear-plan").textContent = "Click again to clear"; return; }
+      clearArmed = false; $("clear-plan").textContent = "Clear plan";
+      savePlan([]); saveTicks({}); render();
+    };
+
+    window.onPlanChanged = render;
+    window.onRecipesUpdated = render;
+    render();
+  </script>
+</body>
+</html>
