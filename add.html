@@ -1,10 +1,14 @@
+---
+# GitHub Pages fills in the ?v=... numbers below each time the site is built, so browsers
+# always load matching versions of the scripts (no mixing of old and new files).
+---
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Add a recipe · Food Planner</title>
-  <link rel="stylesheet" href="css/styles.css" />
+  <link rel="stylesheet" href="css/styles.css?v={{ site.time | date: "%s" }}" />
 </head>
 <body>
   <header class="site-header">
@@ -144,10 +148,10 @@
 
   <footer class="site-footer">Food Planner · Hosted on GitHub Pages</footer>
 
-  <script src="js/recipes.js"></script>
-  <script src="js/recipe-file.js"></script>
-  <script src="js/app.js"></script>
-  <script src="js/github.js"></script>
+  <script src="js/recipes.js?v={{ site.time | date: "%s" }}"></script>
+  <script src="js/recipe-file.js?v={{ site.time | date: "%s" }}"></script>
+  <script src="js/app.js?v={{ site.time | date: "%s" }}"></script>
+  <script src="js/github.js?v={{ site.time | date: "%s" }}"></script>
   <script>
     const $ = (id) => document.getElementById(id);
     const form = $("recipe-form");
