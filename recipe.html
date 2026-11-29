@@ -41,7 +41,7 @@
         <a class="back" href="index.html">← All recipes</a>
 
         <section class="recipe-hero">
-          ${r.image ? `<img class="recipe-img" src="${escapeHtml(r.image)}" alt="${escapeHtml(r.title)}" />` : ""}
+          ${imageSrc(r) ? `<img class="recipe-img" src="${escapeHtml(imageSrc(r))}" alt="${escapeHtml(r.title)}" />` : ""}
           <div class="recipe-hero-text">
             <h1>${escapeHtml(r.title)}${r.custom ? `<span class="badge" title="Only saved in this browser. Use Add to GitHub on the Add recipe page to share it.">Saved in this browser</span>` : ""}</h1>
             <p>${escapeHtml(r.description)}</p>

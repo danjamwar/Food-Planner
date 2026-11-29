@@ -17,7 +17,7 @@ function storeCustomRecipes(list) {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
   } catch {
-    alert("Sorry, this browser couldn't save the recipe.");
+    console.warn("Couldn't save to browser storage (it may be full).");
   }
 }
 
@@ -36,8 +36,12 @@ function deleteCustomRecipe(id) {
   window.RECIPES = window.RECIPES.filter((r) => !(r.custom && r.id === id));
 }
 
+function slugify(title) {
+  return title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "recipe";
+}
+
 function uniqueId(title) {
-  const base = title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "recipe";
+  const base = slugify(title);
   let id = base, n = 2;
   while (window.RECIPES.some((r) => r.id === id)) id = `${base}-${n++}`;
   return id;
@@ -127,10 +131,15 @@ window.RECIPES = (window.RECIPES || []).map((r) => ({
   ingredients: (r.ingredients || []).map((i) => ({ item: String(i.item ?? ""), qty: String(i.qty ?? "") }))
 }));
 
-// Merge browser-saved recipes into the main list (skip any already added to recipes.js).
-loadCustomRecipes().forEach((r) => {
-  if (!window.RECIPES.some((x) => x.id === r.id)) window.RECIPES.push({ ...r, custom: true });
-});
+// Merge browser-saved recipes into the main list (skip any already on GitHub).
+// Recipes that were saved straight to GitHub are removed from this browser once the live site has them.
+(() => {
+  const saved = loadCustomRecipes();
+  const onSite = (r) => window.RECIPES.some((x) => x.id === r.id);
+  const keep = saved.filter((r) => !(r.committed && onSite(r)));
+  if (keep.length !== saved.length) storeCustomRecipes(keep);
+  keep.forEach((r) => { if (!onSite(r)) window.RECIPES.push({ ...r, custom: true }); });
+})();
 
 function ingredientSet(recipe) {
   return new Set(recipe.ingredients.map((i) => norm(i.item)));
@@ -173,6 +182,11 @@ function recipesUsing(chosen) {
     .sort((a, b) => b.shared.length - a.shared.length || b.score - a.score);
 }
 
+// Picture to show: the browser copy of a just-added photo, else the image path/link.
+function imageSrc(r) {
+  return r.imageData || r.image || "";
+}
+
 function escapeHtml(s) {
   return String(s).replace(/[&<>"']/g, (c) =>
     ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])
@@ -191,7 +205,7 @@ function recipeCard(r, match) {
     : "";
   return `
     <a class="card" href="recipe.html?id=${encodeURIComponent(r.id)}">
-      ${r.image ? `<img class="card-img" src="${escapeHtml(r.image)}" alt="" loading="lazy" />` : ""}
+      ${imageSrc(r) ? `<img class="card-img" src="${escapeHtml(imageSrc(r))}" alt="" loading="lazy" />` : ""}
       <div class="card-body">
         <h3>${escapeHtml(r.title)}</h3>
         <p>${escapeHtml(r.description)}</p>

@@ -31,33 +31,49 @@ ingredients:
 - The part between the `---` lines is the recipe's details. Below it is the method, written as a numbered list.
 - **`item`** is used for matching similar recipes, so keep names simple and consistent (always `garlic`, never `minced garlic`). Put amounts and prep in `qty`.
 - Put a value in quotes if it contains a comma, a colon or a `#`, e.g. `qty: "1, diced"`.
-- **`image`** is optional. Put photos in an `images` folder and use a path like `images/beef-tacos.jpg`, or use a full web link. Recipes without one just show no picture.
+- **`image`** is optional. Photos live in the `images` folder and are named after the recipe (`images/beef-tacos.jpg`). A full web link works too. Recipes without one just show no picture.
 - **Adding new fields is fine**, e.g. `cuisine: Italian` or `image: images/tacos.jpg`. Recipes without the field still work. A page just needs updating to show it.
 
-## Adding a recipe
+## Adding or editing a recipe
 
-**Easiest: use the form.** On the live site, go to **Add recipe**, fill it in and click **Save**, then **Add to GitHub**. GitHub opens with the new file already filled in, so just click **Commit changes**. The site updates in a minute or two.
+Use **Add recipe** on the live site, or **Edit recipe** on any recipe page. You can choose a photo in the form. It's resized automatically and saved as `images/<recipe-id>.jpg`.
 
-**By hand:** copy an existing file in `_recipes`, rename it, edit it, then commit and push. You can do this on the GitHub website too: open the `_recipes` folder and choose **Add file → Create new file**.
+### Connect to GitHub once (recommended)
 
-## Editing a recipe
+Then **Save** puts the recipe file *and* its photo onto GitHub in one commit, with nothing else to click. The site updates in about a minute.
 
-Open the recipe and click **Edit recipe**. Change it in the form and click **Save changes**, then **Update on GitHub**. That copies the updated recipe and opens the file in GitHub's editor. Select everything there (Ctrl+A), paste (Ctrl+V) and click **Commit changes**.
+1. Go to GitHub → Settings → Developer settings → **Fine-grained tokens → Generate new token** ([direct link](https://github.com/settings/personal-access-tokens/new)).
+2. Under **Repository access**, choose **Only select repositories** and pick `Food-Planner`.
+3. Under **Repository permissions**, set **Contents** to **Read and write**.
+4. Generate it, then paste it into **GitHub connection** at the top of the Add recipe page.
 
-You can also just edit the file in `_recipes` directly.
+The token is stored only in that browser. Use **Disconnect** on shared computers. When the token expires, just make a new one.
+
+### Without connecting
+
+After saving, the form walks you through it:
+
+1. **Add to GitHub** opens GitHub with the recipe file filled in. Click **Commit changes**. (For edits, **Update on GitHub** copies the new version and opens the file. Select all, paste and commit.)
+2. If you chose a photo, **Download photo** gives you the resized, correctly named file, and **Open GitHub upload page** opens the `images` folder. Drag it in and commit.
+
+### By hand
+
+Copy a file in `_recipes`, rename it and edit it. Put any photo in `images` and add an `image:` line. Then commit and push.
 
 ## Site structure
 
 ```
 _config.yml    Jekyll settings (tells GitHub Pages about the _recipes folder)
 _recipes/      One .md file per recipe  <- add recipes here
+images/        Recipe photos
 index.html     Home: browse/search recipes + "search by ingredients"
 recipe.html    Recipe detail (recipe.html?id=...) + similar recipes
 add.html       Add-a-recipe form
 about.html     How it works
 css/styles.css Styles
 js/recipes.js  Template that GitHub Pages turns into the recipe list
-js/app.js      Shared code (matching, saving, GitHub link)
+js/app.js      Shared code (matching, saving, GitHub links)
+js/github.js   Saving straight to GitHub (token, one-commit upload, photo resizing)
 ```
 
 ## Publishing on GitHub Pages

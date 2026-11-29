@@ -167,3 +167,20 @@ details summary { cursor: pointer; color: var(--muted); font-size: 0.9rem; }
 .card { border-top: 4px solid var(--accent); }
 .card:has(.card-img) { border-top: 1px solid var(--border); }
 .form-mode-note { background: var(--accent-soft); border-radius: 8px; padding: 10px 14px; margin: 0; font-size: 0.9rem; }
+
+/* GitHub connection + photo picker */
+.gh-box { margin-bottom: 20px; padding: 14px 22px; }
+.gh-box summary { cursor: pointer; }
+.gh-box .ok { color: var(--green); font-weight: 600; }
+.gh-body { margin-top: 12px; }
+.gh-body .steps li { margin-bottom: 6px; }
+.gh-body .form-row { align-items: center; margin-top: 12px; }
+.gh-body .search { flex: 1; min-width: 220px; }
+.image-picker { display: flex; gap: 16px; align-items: flex-start; font-weight: 400; }
+.image-picker img { width: 160px; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 8px; border: 1px solid var(--border); }
+.image-controls { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+.image-controls .hint { margin: 0; }
+.image-link { font-weight: 400; margin-top: 4px; }
+.image-link input { margin-top: 8px; width: 100%; }
+.big-steps li { margin-bottom: 18px; }
+.btn:disabled { opacity: 0.6; cursor: wait; }
