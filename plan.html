@@ -113,11 +113,29 @@
     const $ = (id) => document.getElementById(id);
 
     // ---------- A plan shared by link: plan.html#plan=id1,id2 ----------
+    // Links look like  plan.html#plan=kimchi-stew.koftas~have=garlic.soysauce
+    // (only letters, numbers and - . ~ so messaging apps don't cut them short).
+    // Older links used  #plan=a,b&have=x,y  and still work.
+    function readPlanLink(hash) {
+      const out = {};
+      if (hash.includes("&") || hash.includes(",")) {
+        const params = new URLSearchParams(hash);
+        params.forEach((v, k) => { out[k] = v.split(",").filter(Boolean); });
+      } else {
+        hash.split("~").forEach((part) => {
+          const [k, v = ""] = part.split("=");
+          if (k) out[k] = v.split(".").filter(Boolean).map((x) => { try { return decodeURIComponent(x); } catch { return x; } });
+        });
+      }
+      return out;
+    }
+
     function handleIncoming() {
-      const params = new URLSearchParams(location.hash.slice(1));
-      if (!params.has("plan")) return;
-      const ids = (params.get("plan") || "").split(",").filter((id) => id && getRecipe(id));
-      const have = (params.get("have") || "").split(",").filter(Boolean);
+      const link = readPlanLink(location.hash.slice(1));
+      if (!link.plan) return;
+      const ids = link.plan.filter((id) => getRecipe(id));
+      const have = link.have || [];
+      const received = () => { if (typeof showToast === "function") showToast(`Plan received: ${ids.length} meal${ids.length === 1 ? "" : "s"}${have.length ? `, ${have.length} item${have.length === 1 ? "" : "s"} you already have` : ""}.`); };
       const clearHash = () => history.replaceState(null, "", location.pathname + location.search);
       const current = planRecipes().map((r) => r.id);
       const same = ids.length === current.length && ids.every((id) => current.includes(id));
@@ -129,15 +147,17 @@
         const merged = loadHave(); const before = merged.size;
         have.forEach((k) => merged.add(k)); saveHave(merged);
         clearHash();
-        if (merged.size > before && typeof showToast === "function") showToast(`${merged.size - before} more item(s) moved to "Already have".`);
+        if (typeof showToast === "function") showToast(merged.size > before
+          ? `${merged.size - before} more item(s) moved to "Already have".`
+          : `You already have this plan${have.length ? ` and its ${have.length} "already have" item(s)` : ""}.`);
         return;
       }
-      if (!current.length) { takeNewPlan(); clearHash(); return; }
+      if (!current.length) { takeNewPlan(); clearHash(); received(); return; }
       $("incoming-text").textContent = `It has ${ids.length} meal${ids.length === 1 ? "" : "s"}` +
         (have.length ? ` and ${have.length} item${have.length === 1 ? "" : "s"} you already have` : "") +
         `, and will replace the ${current.length} in your current plan.`;
       $("incoming").hidden = false;
-      $("incoming-use").onclick = () => { takeNewPlan(); clearHash(); $("incoming").hidden = true; render(); };
+      $("incoming-use").onclick = () => { takeNewPlan(); clearHash(); $("incoming").hidden = true; render(); received(); };
       $("incoming-keep").onclick = () => { clearHash(); $("incoming").hidden = true; };
     }
     handleIncoming();
@@ -222,10 +242,12 @@
       const { toBuy, basics } = buildShoppingList(meals);
       return [...toBuy, ...basics].map((i) => i.key).filter((k) => ticks[k] || have.has(k));
     }
+    // Keep links to characters apps don't mangle: "." between items, "~" between sections.
+    const enc = (x) => encodeURIComponent(x).replace(/\./g, "%2E").replace(/~/g, "%7E");
     function planLink(meals) {
       const have = haveToSend(meals);
-      return `${location.origin}${location.pathname}#plan=${meals.map((r) => r.id).join(",")}` +
-        (have.length ? `&have=${have.map(encodeURIComponent).join(",")}` : "");
+      return `${location.origin}${location.pathname}#plan=${meals.map((r) => enc(r.id)).join(".")}` +
+        (have.length ? `~have=${have.map(enc).join(".")}` : "");
     }
     function renderShare(meals) {
       const link = planLink(meals);
