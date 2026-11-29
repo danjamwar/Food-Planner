@@ -418,6 +418,12 @@
       return false;
     }
     renderSaved();
+
+    // After "Check for updates": refresh ingredient suggestions and the saved list.
+    window.onRecipesUpdated = () => {
+      $("known-ingredients").innerHTML = allIngredients().map((i) => `<option value="${escapeHtml(i)}">`).join("");
+      renderSaved();
+    };
   </script>
 </body>
 </html>

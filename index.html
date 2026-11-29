@@ -85,9 +85,12 @@
     const count = document.getElementById("picked-count");
     const selected = new Set();
 
-    picker.innerHTML = allIngredients()
-      .map((i) => `<button class="chip" data-item="${escapeHtml(i)}">${escapeHtml(i)}</button>`)
-      .join("");
+    function renderPicker() {
+      picker.innerHTML = allIngredients()
+        .map((i) => `<button class="chip${selected.has(i) ? " selected" : ""}" data-item="${escapeHtml(i)}">${escapeHtml(i)}</button>`)
+        .join("");
+    }
+    renderPicker();
 
     picker.addEventListener("click", (e) => {
       const btn = e.target.closest("button.chip");
@@ -123,6 +126,9 @@
         : `<p class="empty">No recipes use those ingredients yet.</p>`;
     }
     renderPantry();
+
+    // Redraw after "Check for updates"
+    window.onRecipesUpdated = () => { renderBrowse(); renderPicker(); renderPantry(); };
   </script>
 </body>
 </html>

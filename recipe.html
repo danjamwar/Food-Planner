@@ -27,8 +27,9 @@
   <script>
     const root = document.getElementById("recipe-root");
     const id = new URLSearchParams(location.search).get("id");
-    const r = id && getRecipe(id);
 
+    function render() {
+    const r = id && getRecipe(id);
     if (!r) {
       root.innerHTML = `
         <a class="back" href="index.html">← All recipes</a>
@@ -84,6 +85,9 @@
           }
         </div>`;
     }
+    }
+    render();
+    window.onRecipesUpdated = render; // redraw after "Check for updates"
   </script>
 </body>
 </html>

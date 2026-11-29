@@ -125,21 +125,97 @@ if (!Array.isArray(window.RECIPES)) {
 }
 
 // Make sure every recipe has the fields the pages expect.
-window.RECIPES = (window.RECIPES || []).map((r) => ({
-  ...r,
-  tags: r.tags || [],
-  ingredients: (r.ingredients || []).map((i) => ({ item: String(i.item ?? ""), qty: String(i.qty ?? "") }))
-}));
+function normaliseRecipe(r) {
+  return {
+    ...r,
+    tags: r.tags || [],
+    ingredients: (r.ingredients || []).map((i) => ({ item: String(i.item ?? ""), qty: String(i.qty ?? "") }))
+  };
+}
 
-// Merge browser-saved recipes into the main list (skip any already on GitHub).
-// Recipes that were saved straight to GitHub are removed from this browser once the live site has them.
-(() => {
+// Set up the recipe list: recipes from the site, plus any saved in this browser.
+// Recipes saved straight to GitHub are removed from this browser once the site has them.
+function prepareRecipes(siteList) {
+  window.SITE_RECIPES = (siteList || []).map(normaliseRecipe);
+  window.RECIPES = [...window.SITE_RECIPES];
   const saved = loadCustomRecipes();
-  const onSite = (r) => window.RECIPES.some((x) => x.id === r.id);
+  const onSite = (r) => window.SITE_RECIPES.some((x) => x.id === r.id);
   const keep = saved.filter((r) => !(r.committed && onSite(r)));
   if (keep.length !== saved.length) storeCustomRecipes(keep);
   keep.forEach((r) => { if (!onSite(r)) window.RECIPES.push({ ...r, custom: true }); });
-})();
+}
+prepareRecipes(window.RECIPES);
+
+// ---- Check for updates ----
+// Downloads the newest recipe list from the site (skipping the browser's cached copy),
+// then tells the page to redraw. Each page sets window.onRecipesUpdated to redraw itself.
+async function checkForUpdates() {
+  if (location.protocol === "file:") throw new Error("Checking for updates only works on the live site.");
+  let res;
+  try { res = await fetch("js/recipes.js", { cache: "reload" }); }
+  catch { throw new Error("Couldn't reach the site. Check your internet connection and try again."); }
+  if (!res.ok) throw new Error("Couldn't reach the site. Please try again in a moment.");
+  const text = await res.text();
+  const fresh = {};
+  try { new Function("window", text)(fresh); } catch { fresh.RECIPES = null; }
+  if (!Array.isArray(fresh.RECIPES)) throw new Error("Checking for updates only works on the live site.");
+
+  const before = new Map(window.SITE_RECIPES.map((r) => [r.id, JSON.stringify(r)]));
+  const after = fresh.RECIPES.map(normaliseRecipe);
+  const added = after.filter((r) => !before.has(r.id));
+  const updated = after.filter((r) => before.has(r.id) && before.get(r.id) !== JSON.stringify(r));
+  const removed = window.SITE_RECIPES.filter((r) => !after.some((x) => x.id === r.id));
+
+  if (fresh.GITHUB_REPO) window.GITHUB_REPO = fresh.GITHUB_REPO;
+  prepareRecipes(fresh.RECIPES);
+  if (typeof window.onRecipesUpdated === "function") window.onRecipesUpdated();
+  return { added, updated, removed };
+}
+
+function updateSummary({ added, updated, removed }) {
+  if (!added.length && !updated.length && !removed.length) return "You're up to date.";
+  const names = (list) => list.map((r) => r.title).join(", ");
+  const parts = [];
+  if (added.length) parts.push(`${added.length} new: ${names(added)}`);
+  if (updated.length) parts.push(`${updated.length} updated: ${names(updated)}`);
+  if (removed.length) parts.push(`${removed.length} removed: ${names(removed)}`);
+  return `Recipes refreshed (${parts.join(" · ")}).`;
+}
+
+function showToast(message, isError = false) {
+  let toast = document.getElementById("toast");
+  if (!toast) {
+    toast = Object.assign(document.createElement("div"), { id: "toast", className: "toast" });
+    toast.setAttribute("role", "status");
+    document.body.appendChild(toast);
+  }
+  toast.textContent = message;
+  toast.classList.toggle("toast-error", isError);
+  toast.classList.add("show");
+  clearTimeout(showToast.timer);
+  showToast.timer = setTimeout(() => toast.classList.remove("show"), 6000);
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  const nav = document.querySelector(".site-header nav");
+  if (!nav) return;
+  const btn = Object.assign(document.createElement("button"), {
+    className: "nav-btn", type: "button", textContent: "↻ Check for updates",
+    title: "Load the newest recipes from the site"
+  });
+  nav.appendChild(btn);
+  btn.addEventListener("click", async () => {
+    btn.disabled = true;
+    btn.textContent = "Checking…";
+    try {
+      showToast(updateSummary(await checkForUpdates()));
+    } catch (err) {
+      showToast(err.message, true);
+    }
+    btn.disabled = false;
+    btn.textContent = "↻ Check for updates";
+  });
+});
 
 function ingredientSet(recipe) {
   return new Set(recipe.ingredients.map((i) => norm(i.item)));
