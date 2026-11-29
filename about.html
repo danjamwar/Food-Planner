@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>About · Food Planner</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="container">
+      <a class="logo" href="index.html">Food<span>Planner</span></a>
+      <nav>
+        <a href="index.html">Recipes</a>
+        <a href="add.html">Add recipe</a>
+        <a href="about.html" class="active">About</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <h1>About Food Planner</h1>
+      <p>Plan meals that share ingredients so you buy less and waste less.</p>
+    </section>
+
+    <div class="box" style="margin-bottom: 48px">
+      <h2>How it works</h2>
+      <ol class="steps">
+        <li><strong>Pick a recipe</strong> and scroll down to see other recipes that use many of the same ingredients, ranked by match percentage.</li>
+        <li><strong>Search by ingredients</strong> on the home page: tick what you have and see which recipes use the most of it.</li>
+        <li><strong>Add a recipe</strong> with the form. Click <strong>Add to GitHub</strong> to save it to the site for everyone. Every recipe is its own file in the <code>_recipes</code> folder of the repo.</li>
+      </ol>
+      <h2>How matching is scored</h2>
+      <p>Two recipes are compared by their shared ingredients divided by all the unique ingredients across both. A higher percentage means more overlap.</p>
+    </div>
+  </main>
+
+  <footer class="site-footer">Food Planner · Hosted on GitHub Pages</footer>
+</body>
+</html>

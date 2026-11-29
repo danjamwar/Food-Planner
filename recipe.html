@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Recipe · Food Planner</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="container">
+      <a class="logo" href="index.html">Food<span>Planner</span></a>
+      <nav>
+        <a href="index.html">Recipes</a>
+        <a href="add.html">Add recipe</a>
+        <a href="about.html">About</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container" id="recipe-root"></main>
+
+  <footer class="site-footer">Food Planner · Hosted on GitHub Pages</footer>
+
+  <script src="js/recipes.js"></script>
+  <script src="js/app.js"></script>
+  <script>
+    const root = document.getElementById("recipe-root");
+    const id = new URLSearchParams(location.search).get("id");
+    const r = id && getRecipe(id);
+
+    if (!r) {
+      root.innerHTML = `
+        <a class="back" href="index.html">← All recipes</a>
+        <p class="empty">Sorry, we couldn't find that recipe.</p>`;
+    } else {
+      document.title = `${r.title} · Food Planner`;
+      const similar = similarRecipes(r);
+
+      root.innerHTML = `
+        <a class="back" href="index.html">← All recipes</a>
+
+        <section class="recipe-hero">
+          ${r.image ? `<img class="recipe-img" src="${escapeHtml(r.image)}" alt="${escapeHtml(r.title)}" />` : ""}
+          <div class="recipe-hero-text">
+            <h1>${escapeHtml(r.title)}${r.custom ? `<span class="badge" title="Only saved in this browser. Use Add to GitHub on the Add recipe page to share it.">Saved in this browser</span>` : ""}</h1>
+            <p>${escapeHtml(r.description)}</p>
+            <div class="meta">⏱ ${r.time} min · 👥 Serves ${r.serves}</div>
+            <div class="chips">${r.tags.map((t) => `<span class="chip">${escapeHtml(t)}</span>`).join("")}</div>
+          </div>
+          <a class="btn btn-secondary edit-btn" href="add.html?edit=${encodeURIComponent(r.id)}">✎ Edit recipe</a>
+        </section>
+
+        <div class="recipe-layout">
+          <div class="box">
+            <h2>Ingredients</h2>
+            <ul class="ingredients">
+              ${r.ingredients
+                .map((i) => `<li><span>${escapeHtml(i.item)}</span><span class="qty">${escapeHtml(i.qty)}</span></li>`)
+                .join("")}
+            </ul>
+          </div>
+          <div class="box">
+            <h2>Method</h2>
+            ${r.method
+              ? `<div class="method">${r.method}</div>`
+              : `<ol class="steps">${(r.steps || []).map((s) => `<li>${escapeHtml(s)}</li>`).join("")}</ol>`}
+          </div>
+        </div>
+
+        <h2 class="section-title">Recipes with similar ingredients</h2>
+        <div class="grid">
+          ${
+            similar.length
+              ? similar
+                  .map((m) =>
+                    recipeCard(m.recipe, {
+                      shared: m.shared,
+                      label: `${Math.round(m.score * 100)}% match · ${m.shared.length} shared ingredients`
+                    })
+                  )
+                  .join("")
+              : `<p class="empty">No similar recipes yet.</p>`
+          }
+        </div>`;
+    }
+  </script>
+</body>
+</html>

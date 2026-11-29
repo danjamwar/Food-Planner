@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Add a recipe · Food Planner</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="container">
+      <a class="logo" href="index.html">Food<span>Planner</span></a>
+      <nav>
+        <a href="index.html">Recipes</a>
+        <a href="add.html" class="active">Add recipe</a>
+        <a href="about.html">About</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <h1 id="page-title">Add a recipe</h1>
+      <p id="page-intro">Fill in the form, then click <strong>Add to GitHub</strong> to save it to the site for everyone. It's also saved in this browser straight away.</p>
+    </section>
+
+    <form id="recipe-form" class="box form" autocomplete="off">
+      <div class="form-row">
+        <label class="field grow">Recipe name *
+          <input name="title" required placeholder="e.g. Chicken Curry" />
+        </label>
+      </div>
+
+      <label class="field">Short description
+        <input name="description" placeholder="One line about the dish" />
+      </label>
+
+      <label class="field">Image <span class="hint">(optional: a path like images/curry.jpg, or a web link)</span>
+        <input name="image" placeholder="images/chicken-curry.jpg" />
+      </label>
+
+      <div class="form-row">
+        <label class="field">Time (minutes) *
+          <input name="time" type="number" min="1" required value="30" />
+        </label>
+        <label class="field">Serves *
+          <input name="serves" type="number" min="1" required value="4" />
+        </label>
+        <label class="field grow">Tags (comma separated)
+          <input name="tags" placeholder="chicken, curry, dinner" />
+        </label>
+      </div>
+
+      <fieldset>
+        <legend>Ingredients *</legend>
+        <p class="hint">Use simple names (e.g. "garlic", not "2 cloves minced garlic"), and pick from the suggestions where possible so matching works.</p>
+        <div id="ingredient-rows"></div>
+        <button type="button" id="add-row" class="btn btn-secondary">+ Add ingredient</button>
+        <datalist id="known-ingredients"></datalist>
+      </fieldset>
+
+      <label class="field">Method * <span class="hint">(one step per line)</span>
+        <textarea name="steps" rows="6" required placeholder="Heat the oil in a pan…&#10;Add the onion…"></textarea>
+      </label>
+
+      <p id="form-error" class="error" hidden></p>
+      <div class="btn-row">
+        <button type="submit" id="submit-btn" class="btn">Save recipe</button>
+        <a id="cancel-btn" class="btn btn-secondary" hidden>Cancel</a>
+      </div>
+    </form>
+
+    <section id="success" class="box success" hidden>
+      <h2 id="success-title">✅ Recipe saved</h2>
+      <p><a id="view-link" href="#">View your recipe →</a></p>
+      <p id="github-help">To add it to the site for everyone, click <strong>Add to GitHub</strong>. GitHub opens with the recipe file filled in. Click <strong>Commit changes</strong> there, and the site updates in a minute or two.</p>
+      <p id="update-help" hidden>To update the live site, click <strong>Update on GitHub</strong>. The updated recipe is copied for you and the recipe file opens in GitHub's editor. Select everything in the editor (<kbd>Ctrl</kbd>+<kbd>A</kbd>), paste (<kbd>Ctrl</kbd>+<kbd>V</kbd>), then click <strong>Commit changes</strong>. The site updates in a minute or two.</p>
+      <p id="no-github-help" hidden>This copy of the site isn't running on GitHub Pages, so it can't open GitHub for you. Download the file and save it in the <code>_recipes</code> folder of your repo, then commit and push.</p>
+      <div class="btn-row">
+        <a id="github-btn" class="btn" target="_blank" rel="noopener">Add to GitHub</a>
+        <a id="update-btn" class="btn" target="_blank" rel="noopener" hidden>Update on GitHub</a>
+        <button type="button" id="download" class="btn btn-secondary">Download file</button>
+        <button type="button" id="another" class="btn btn-secondary">Add another</button>
+      </div>
+      <details>
+        <summary>Show the recipe file</summary>
+        <pre id="snippet"></pre>
+      </details>
+    </section>
+
+    <section class="saved">
+      <h2>Saved in this browser</h2>
+      <p class="hint">Once a recipe is on GitHub you can delete it here. The live copy stays on the site.</p>
+      <div id="saved-list"></div>
+    </section>
+  </main>
+
+  <footer class="site-footer">Food Planner · Hosted on GitHub Pages</footer>
+
+  <script src="js/recipes.js"></script>
+  <script src="js/app.js"></script>
+  <script>
+    const form = document.getElementById("recipe-form");
+    const rows = document.getElementById("ingredient-rows");
+    const errorEl = document.getElementById("form-error");
+    const success = document.getElementById("success");
+
+    document.getElementById("known-ingredients").innerHTML = allIngredients()
+      .map((i) => `<option value="${escapeHtml(i)}">`).join("");
+
+    function addRow(item = "", qty = "") {
+      const row = document.createElement("div");
+      row.className = "ingredient-row";
+      row.innerHTML = `
+        <input class="ing-item" list="known-ingredients" placeholder="Ingredient" value="${escapeHtml(item)}" />
+        <input class="ing-qty" placeholder="Amount (e.g. 500 g)" value="${escapeHtml(qty)}" />
+        <button type="button" class="remove" aria-label="Remove ingredient">✕</button>`;
+      row.querySelector(".remove").onclick = () => { row.remove(); if (!rows.children.length) addRow(); };
+      rows.appendChild(row);
+    }
+    document.getElementById("add-row").onclick = () => { addRow(); rows.lastChild.querySelector("input").focus(); };
+
+    // Edit mode: add.html?edit=<recipe id>
+    const editId = new URLSearchParams(location.search).get("edit");
+    const editing = editId ? getRecipe(editId) : null;
+    if (editing) {
+      document.title = `Edit ${editing.title} · Food Planner`;
+      document.getElementById("page-title").textContent = `Edit: ${editing.title}`;
+      document.getElementById("page-intro").innerHTML = editing.custom
+        ? "This recipe is only saved in this browser. Your changes are saved here, and you can then add it to GitHub."
+        : "Make your changes, then click <strong>Save changes</strong>. You'll then update the recipe file on GitHub so everyone sees it.";
+      document.querySelector('nav a[href="add.html"]').classList.remove("active");
+      form.elements.title.value = editing.title;
+      form.elements.description.value = editing.description || "";
+      form.elements.image.value = editing.image || "";
+      form.elements.time.value = editing.time || "";
+      form.elements.serves.value = editing.serves || "";
+      form.elements.tags.value = (editing.tags || []).join(", ");
+      form.elements.steps.value = stepsFromRecipe(editing).join("\n");
+      editing.ingredients.forEach((i) => addRow(i.item, i.qty));
+      addRow();
+      document.getElementById("submit-btn").textContent = "Save changes";
+      document.getElementById("another").textContent = "Add a new recipe";
+      const cancel = document.getElementById("cancel-btn");
+      cancel.hidden = false;
+      cancel.href = `recipe.html?id=${encodeURIComponent(editing.id)}`;
+    } else if (editId) {
+      document.getElementById("page-intro").textContent = "Couldn't find that recipe, so this will add a new one.";
+      for (let i = 0; i < 4; i++) addRow();
+    } else {
+      for (let i = 0; i < 4; i++) addRow();
+    }
+
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const f = new FormData(form);
+      const ingredients = [...rows.querySelectorAll(".ingredient-row")]
+        .map((r) => ({ item: norm(r.querySelector(".ing-item").value), qty: r.querySelector(".ing-qty").value.trim() }))
+        .filter((i) => i.item);
+      const steps = f.get("steps").split("\n").map((s) => s.trim()).filter(Boolean);
+
+      if (!ingredients.length || !steps.length) {
+        errorEl.textContent = "Please add at least one ingredient and one step.";
+        errorEl.hidden = false;
+        return;
+      }
+      errorEl.hidden = true;
+
+      const title = f.get("title").trim();
+      const recipe = {
+        id: editing ? editing.id : uniqueId(title),
+        title,
+        description: f.get("description").trim(),
+        image: f.get("image").trim(),
+        time: Number(f.get("time")),
+        serves: Number(f.get("serves")),
+        tags: f.get("tags").split(",").map(norm).filter(Boolean),
+        ingredients,
+        steps
+      };
+
+      // Recipes already on GitHub are updated there. New or browser-only recipes are saved here too.
+      const onGitHub = editing && !editing.custom;
+      if (!editing) saveCustomRecipe(recipe);
+      else if (editing.custom) updateCustomRecipe(recipe);
+      lastRecipe = recipe;
+
+      document.getElementById("success-title").textContent = onGitHub ? "✅ Changes ready" : "✅ Recipe saved";
+      document.getElementById("view-link").href = `recipe.html?id=${encodeURIComponent(recipe.id)}`;
+      document.getElementById("view-link").hidden = onGitHub; // live page won't change until committed
+      document.getElementById("snippet").textContent = recipeToMarkdown(recipe);
+
+      const newUrl = onGitHub ? null : githubNewFileUrl(recipe);
+      const editUrl = onGitHub ? githubEditUrl(recipe.id) : null;
+      const ghBtn = document.getElementById("github-btn");
+      const upBtn = document.getElementById("update-btn");
+      ghBtn.hidden = !newUrl; if (newUrl) ghBtn.href = newUrl;
+      upBtn.hidden = !editUrl; if (editUrl) upBtn.href = editUrl;
+      document.getElementById("github-help").hidden = !newUrl;
+      document.getElementById("update-help").hidden = !editUrl;
+      document.getElementById("no-github-help").hidden = !!(newUrl || editUrl);
+      form.hidden = true;
+      success.hidden = false;
+      success.scrollIntoView({ behavior: "smooth" });
+      renderSaved();
+    });
+
+    let lastRecipe = null;
+    document.getElementById("download").onclick = () => lastRecipe && downloadRecipe(lastRecipe);
+
+    // Copy the updated file as GitHub's editor opens (the link opens in a new tab).
+    document.getElementById("update-btn").addEventListener("click", async () => {
+      const help = document.getElementById("update-help");
+      try { await navigator.clipboard.writeText(recipeToMarkdown(lastRecipe)); }
+      catch {
+        help.insertAdjacentHTML("beforeend", " <strong>Couldn't copy automatically. Open \"Show the recipe file\" below and copy it from there.</strong>");
+        document.querySelector("#success details").open = true;
+      }
+    });
+
+    document.getElementById("another").onclick = () => {
+      if (editing) { location.href = "add.html"; return; }
+      form.reset(); rows.innerHTML = ""; for (let i = 0; i < 4; i++) addRow();
+      success.hidden = true; form.hidden = false;
+      form.scrollIntoView({ behavior: "smooth" });
+    };
+
+    function renderSaved() {
+      const list = loadCustomRecipes();
+      const el = document.getElementById("saved-list");
+      if (!list.length) { el.innerHTML = `<p class="empty">No recipes added in this browser yet.</p>`; return; }
+      el.innerHTML = list.map((r) => `
+        <div class="saved-item">
+          <a href="recipe.html?id=${encodeURIComponent(r.id)}">${escapeHtml(r.title)}</a>
+          <span>
+            ${githubNewFileUrl(r) ? `<a class="link-btn" target="_blank" rel="noopener" href="${escapeHtml(githubNewFileUrl(r))}">Add to GitHub</a> ·` : ""}
+            <a class="link-btn" href="add.html?edit=${encodeURIComponent(r.id)}">Edit</a> ·
+            <button class="link-btn" data-download="${escapeHtml(r.id)}">Download</button> ·
+            <button class="link-btn danger" data-delete="${escapeHtml(r.id)}">Delete</button>
+          </span>
+        </div>`).join("");
+    }
+    document.getElementById("saved-list").addEventListener("click", async (e) => {
+      const del = e.target.dataset.delete, dl = e.target.dataset.download;
+      if (del && confirmDelete(del)) { deleteCustomRecipe(del); renderSaved(); }
+      if (dl) downloadRecipe(loadCustomRecipes().find((x) => x.id === dl));
+    });
+    // Two-click delete (click once to arm, again to confirm) instead of a pop-up.
+    let armed = null;
+    function confirmDelete(id) {
+      if (armed === id) { armed = null; return true; }
+      armed = id;
+      const btn = document.querySelector(`[data-delete="${CSS.escape(id)}"]`);
+      if (btn) btn.textContent = "Click again to delete";
+      return false;
+    }
+    renderSaved();
+  </script>
+</body>
+</html>

@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Food Planner</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="container">
+      <a class="logo" href="index.html">Food<span>Planner</span></a>
+      <nav>
+        <a href="index.html" class="active">Recipes</a>
+        <a href="add.html">Add recipe</a>
+        <a href="about.html">About</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <h1>What are we cooking?</h1>
+      <p>Pick a recipe to find others with similar ingredients, or tell us what's in your kitchen. Got a new one? <a href="add.html">Add a recipe</a>.</p>
+    </section>
+
+    <div class="tabs" role="tablist">
+      <button class="tab active" data-panel="browse" role="tab">Browse recipes</button>
+      <button class="tab" data-panel="pantry" role="tab">Search by ingredients</button>
+    </div>
+
+    <!-- Browse -->
+    <section id="browse" class="panel">
+      <input id="search" class="search" type="search" placeholder="Search recipes or ingredients…" />
+      <div id="recipe-grid" class="grid"></div>
+    </section>
+
+    <!-- Pantry -->
+    <section id="pantry" class="panel" hidden>
+      <p>Select the ingredients you have:</p>
+      <div id="ingredient-picker" class="chips"></div>
+      <div class="picker-actions">
+        <span id="picked-count">0 selected</span>
+        <button id="clear" class="link-btn">Clear all</button>
+      </div>
+      <div id="pantry-results" class="grid"></div>
+    </section>
+  </main>
+
+  <footer class="site-footer">Food Planner · Hosted on GitHub Pages</footer>
+
+  <script src="js/recipes.js"></script>
+  <script src="js/app.js"></script>
+  <script>
+    // Tabs
+    document.querySelectorAll(".tab").forEach((tab) => {
+      tab.addEventListener("click", () => {
+        document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("active", t === tab));
+        document.querySelectorAll(".panel").forEach((p) => (p.hidden = p.id !== tab.dataset.panel));
+      });
+    });
+
+    // Browse + search
+    const grid = document.getElementById("recipe-grid");
+    const search = document.getElementById("search");
+
+    function renderBrowse() {
+      const q = search.value.trim().toLowerCase();
+      const list = window.RECIPES.filter((r) =>
+        !q ||
+        r.title.toLowerCase().includes(q) ||
+        r.tags.some((t) => t.includes(q)) ||
+        r.ingredients.some((i) => i.item.toLowerCase().includes(q))
+      );
+      grid.innerHTML = list.length
+        ? list.map((r) => recipeCard(r)).join("")
+        : `<p class="empty">No recipes match "${escapeHtml(q)}".</p>`;
+    }
+    search.addEventListener("input", renderBrowse);
+    renderBrowse();
+
+    // Pantry picker
+    const picker = document.getElementById("ingredient-picker");
+    const results = document.getElementById("pantry-results");
+    const count = document.getElementById("picked-count");
+    const selected = new Set();
+
+    picker.innerHTML = allIngredients()
+      .map((i) => `<button class="chip" data-item="${escapeHtml(i)}">${escapeHtml(i)}</button>`)
+      .join("");
+
+    picker.addEventListener("click", (e) => {
+      const btn = e.target.closest("button.chip");
+      if (!btn) return;
+      const item = btn.dataset.item;
+      selected.has(item) ? selected.delete(item) : selected.add(item);
+      btn.classList.toggle("selected");
+      renderPantry();
+    });
+
+    document.getElementById("clear").addEventListener("click", () => {
+      selected.clear();
+      picker.querySelectorAll(".selected").forEach((b) => b.classList.remove("selected"));
+      renderPantry();
+    });
+
+    function renderPantry() {
+      count.textContent = `${selected.size} selected`;
+      if (!selected.size) {
+        results.innerHTML = `<p class="empty">Pick some ingredients to see matching recipes.</p>`;
+        return;
+      }
+      const matches = recipesUsing([...selected]);
+      results.innerHTML = matches.length
+        ? matches
+            .map((m) =>
+              recipeCard(m.recipe, {
+                shared: m.shared,
+                label: `Uses ${m.shared.length} of your ingredients (${m.shared.length}/${m.recipe.ingredients.length} needed)`
+              })
+            )
+            .join("")
+        : `<p class="empty">No recipes use those ingredients yet.</p>`;
+    }
+    renderPantry();
+  </script>
+</body>
+</html>

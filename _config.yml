@@ -1,0 +1,15 @@
+# Jekyll settings. GitHub Pages reads this automatically.
+title: Food Planner
+
+# Each recipe is one file in the _recipes folder.
+collections:
+  recipes:
+    output: false
+
+# Optional: your GitHub repo as "username/repo-name". GitHub Pages normally
+# detects this by itself, but you can set it here to be safe.
+github_repo:
+
+exclude:
+  - README.md
+  - LICENSE
