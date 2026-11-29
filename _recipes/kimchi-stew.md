@@ -7,7 +7,7 @@ ingredients:
   - { item: "spring onions", qty: "6, whites and greens separated" }
   - { item: "garlic", qty: "4 cloves" }
   - { item: "ginger", qty: "1 inch piece" }
-  - { item: "broth", qty: "4 cups" }
+  - { item: "stock", qty: "4 cups" }
   - { item: "gochujang", qty: "3 tbsp" }
   - { item: "soy sauce", qty: "3 tbsp" }
   - { item: "carrot", qty: "1" }

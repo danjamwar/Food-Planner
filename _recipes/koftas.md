@@ -4,7 +4,7 @@ description: "Spiced lamb mince balls with cumin, fennel and sumac – great at 
 tags: ["lamb", "middle-eastern", "party"]
 ingredients:
   - { item: "lamb mince", qty: "500 g" }
-  - { item: "ground cumin", qty: "1 tbsp" }
+  - { item: "cumin", qty: "1 tbsp" }
   - { item: "garlic", qty: "2 tbsp" }
   - { item: "sumac", qty: "1 tsp" }
   - { item: "water", qty: "1 tbsp" }

@@ -2,6 +2,7 @@
 
 const PLAN_KEY = "foodPlanner.plan";
 const TICKS_KEY = "foodPlanner.shopTicked";
+const HAVE_KEY = "foodPlanner.shopHave"; // items marked "already have" by whoever sent the plan
 
 function loadPlan() {
   try {
@@ -34,6 +35,13 @@ function loadTicks() {
 }
 function saveTicks(t) {
   try { localStorage.setItem(TICKS_KEY, JSON.stringify(t)); } catch {}
+}
+
+function loadHave() {
+  try { return new Set(JSON.parse(localStorage.getItem(HAVE_KEY)) || []); } catch { return new Set(); }
+}
+function saveHave(set) {
+  try { localStorage.setItem(HAVE_KEY, JSON.stringify([...set])); } catch {}
 }
 
 // "＋ Plan" / "✓ In plan" button (used on cards and recipe pages).

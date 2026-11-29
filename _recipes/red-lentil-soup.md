@@ -5,14 +5,16 @@ tags: ["soup", "vegetarian", "lentils"]
 ingredients:
   - { item: "red lentils", qty: "1 cup" }
   - { item: "onion", qty: "1, diced" }
-  - { item: "carrots", qty: "2, diced" }
+  - { item: "carrot", qty: "2, diced" }
   - { item: "garlic", qty: "to taste" }
   - { item: "tomato paste", qty: "1 tbsp" }
   - { item: "cumin, paprika, mint, cayenne, salt and pepper", qty: "to taste" }
   - { item: "stock", qty: "4 cups" }
   - { item: "water", qty: "4 cups" }
   - { item: "oil", qty: "for frying" }
-  - { item: "lemon juice, natural yoghurt and fresh mint", qty: "to serve" }
+  - { item: "lemon juice", qty: "to serve" }
+  - { item: "natural yoghurt", qty: "to serve" }
+  - { item: "fresh mint", qty: "to serve" }
 ---
 
 1. Rinse and drain the lentils. Dice the onion and carrots.

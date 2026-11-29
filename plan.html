@@ -63,11 +63,12 @@
 
         <section class="box">
           <h2>Send to your phone</h2>
-          <p class="hint">Open this plan and shopping list on another device. Ticks are kept separately on each device.</p>
+          <p class="hint">Tick anything you <strong>already have</strong> first. On your phone those go in a separate "Already have" section, so the list only shows what you need to buy.</p>
           <div class="share">
             <div id="qr" class="qr" aria-label="QR code for this plan"></div>
             <div class="share-actions">
               <p>Scan the code with your phone's camera, or send yourself the link.</p>
+              <p id="share-summary" class="hint"></p>
               <div class="btn-row">
                 <button type="button" id="share-btn" class="btn" hidden>Share…</button>
                 <button type="button" id="copy-link" class="btn btn-secondary">Copy link</button>
@@ -84,6 +85,11 @@
           <span id="shop-progress" class="hint"></span>
         </div>
         <ul id="shop-list" class="shop-list"></ul>
+        <details id="have-box" class="basics have-box">
+          <summary>Already have <span id="have-count" class="count-pill"></span></summary>
+          <p class="hint">Ticked before this plan was sent. Untick anything you actually need and it moves back to the list.</p>
+          <ul id="have-list" class="shop-list"></ul>
+        </details>
         <details id="basics" class="basics">
           <summary>Pantry basics: check you have these <span id="basics-count" class="count-pill"></span></summary>
           <ul id="basics-list" class="shop-list"></ul>
@@ -108,17 +114,30 @@
 
     // ---------- A plan shared by link: plan.html#plan=id1,id2 ----------
     function handleIncoming() {
-      const m = location.hash.match(/plan=([^&]*)/);
-      if (!m) return;
-      const ids = decodeURIComponent(m[1]).split(",").filter((id) => id && getRecipe(id));
+      const params = new URLSearchParams(location.hash.slice(1));
+      if (!params.has("plan")) return;
+      const ids = (params.get("plan") || "").split(",").filter((id) => id && getRecipe(id));
+      const have = (params.get("have") || "").split(",").filter(Boolean);
       const clearHash = () => history.replaceState(null, "", location.pathname + location.search);
       const current = planRecipes().map((r) => r.id);
       const same = ids.length === current.length && ids.every((id) => current.includes(id));
-      if (!ids.length || same) { clearHash(); return; }
-      if (!current.length) { savePlan(ids); clearHash(); return; }
-      $("incoming-text").textContent = `It has ${ids.length} meal${ids.length === 1 ? "" : "s"}, and will replace the ${current.length} in your current plan.`;
+      // A new plan starts fresh: its own "already have" items, and no old shop ticks.
+      const takeNewPlan = () => { savePlan(ids); saveHave(new Set(have)); saveTicks({}); };
+      if (!ids.length) { clearHash(); return; }
+      if (same) {
+        // Same plan sent again: add any newly marked "already have" items.
+        const merged = loadHave(); const before = merged.size;
+        have.forEach((k) => merged.add(k)); saveHave(merged);
+        clearHash();
+        if (merged.size > before && typeof showToast === "function") showToast(`${merged.size - before} more item(s) moved to "Already have".`);
+        return;
+      }
+      if (!current.length) { takeNewPlan(); clearHash(); return; }
+      $("incoming-text").textContent = `It has ${ids.length} meal${ids.length === 1 ? "" : "s"}` +
+        (have.length ? ` and ${have.length} item${have.length === 1 ? "" : "s"} you already have` : "") +
+        `, and will replace the ${current.length} in your current plan.`;
       $("incoming").hidden = false;
-      $("incoming-use").onclick = () => { savePlan(ids); clearHash(); $("incoming").hidden = true; render(); };
+      $("incoming-use").onclick = () => { takeNewPlan(); clearHash(); $("incoming").hidden = true; render(); };
       $("incoming-keep").onclick = () => { clearHash(); $("incoming").hidden = true; };
     }
     handleIncoming();
@@ -158,39 +177,55 @@
           ${planButton(s.recipe.id)}
         </div>`).join("");
 
-      renderShopping(meals);
-      renderShare(meals);
+      renderShopping(meals); // also updates the share link/QR
     }
 
-    function itemHtml(it, ticks) {
-      const ticked = !!ticks[it.key];
+    function itemHtml(it, ticks, inHave = false) {
+      const ticked = inHave || !!ticks[it.key];
       const detail = it.total
         ? `<span class="qty-total">${escapeHtml(it.total)}</span> <span class="hint">· ${it.uses.map((u) => escapeHtml(u.recipe)).join(", ")}</span>`
         : it.uses.map((u) => `${u.qty ? `<span class="qty-total">${escapeHtml(u.qty)}</span> ` : ""}<span class="hint">${escapeHtml(u.recipe)}</span>`).join("<br>");
       return `
         <li class="${ticked ? "ticked" : ""}">
           <label>
-            <input type="checkbox" data-tick="${escapeHtml(it.key)}" ${ticked ? "checked" : ""} />
+            <input type="checkbox" ${inHave ? "data-have" : "data-tick"}="${escapeHtml(it.key)}" ${ticked ? "checked" : ""} />
             <span class="shop-text"><span class="shop-name">${escapeHtml(it.name)}</span><span class="shop-detail">${detail}</span></span>
           </label>
         </li>`;
     }
 
     function renderShopping(meals) {
-      const { toBuy, basics } = buildShoppingList(meals);
+      const list = buildShoppingList(meals);
       const ticks = loadTicks();
-      const order = (list) => [...list.filter((i) => !ticks[i.key]), ...list.filter((i) => ticks[i.key])];
-      $("shop-list").innerHTML = order(toBuy).map((it) => itemHtml(it, ticks)).join("");
+      const have = loadHave();
+      const haveItems = [...list.toBuy, ...list.basics].filter((i) => have.has(i.key));
+      const toBuy = list.toBuy.filter((i) => !have.has(i.key));
+      const basics = list.basics.filter((i) => !have.has(i.key));
+      const order = (l) => [...l.filter((i) => !ticks[i.key]), ...l.filter((i) => ticks[i.key])];
+      $("shop-list").innerHTML = order(toBuy).map((it) => itemHtml(it, ticks)).join("") ||
+        `<li class="empty">Nothing to buy. You already have everything!</li>`;
       $("basics-list").innerHTML = order(basics).map((it) => itemHtml(it, ticks)).join("");
       $("basics").hidden = !basics.length;
       $("basics-count").textContent = basics.length;
+      $("have-list").innerHTML = haveItems.map((it) => itemHtml(it, ticks, true)).join("");
+      $("have-box").hidden = !haveItems.length;
+      $("have-count").textContent = haveItems.length;
       const done = toBuy.filter((i) => ticks[i.key]).length;
       $("shop-progress").textContent = `${done} of ${toBuy.length} ticked`;
+      renderShare(meals);
     }
 
     // ---------- Share ----------
+    // Items to send as "already have": everything ticked or already marked here, that's on this list.
+    function haveToSend(meals) {
+      const ticks = loadTicks(), have = loadHave();
+      const { toBuy, basics } = buildShoppingList(meals);
+      return [...toBuy, ...basics].map((i) => i.key).filter((k) => ticks[k] || have.has(k));
+    }
     function planLink(meals) {
-      return `${location.origin}${location.pathname}#plan=${meals.map((r) => r.id).join(",")}`;
+      const have = haveToSend(meals);
+      return `${location.origin}${location.pathname}#plan=${meals.map((r) => r.id).join(",")}` +
+        (have.length ? `&have=${have.map(encodeURIComponent).join(",")}` : "");
     }
     function renderShare(meals) {
       const link = planLink(meals);
@@ -201,6 +236,10 @@
         $("qr").innerHTML = qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
       } catch { $("qr").innerHTML = ""; }
       $("share-btn").hidden = !navigator.share;
+      const n = haveToSend(meals).length;
+      $("share-summary").textContent = n
+        ? `Includes ${n} item${n === 1 ? "" : "s"} you already have.`
+        : "Nothing ticked yet, so the whole list will be sent as needed.";
     }
     $("copy-link").onclick = async () => {
       try { await navigator.clipboard.writeText(planLink(planRecipes())); $("share-msg").textContent = "Link copied. Paste it into a message or email to yourself."; }
@@ -212,6 +251,12 @@
 
     // ---------- Actions ----------
     document.addEventListener("change", (e) => {
+      if (e.target.dataset.have !== undefined) {
+        // Unticked in "Already have": move it back to the list.
+        const have = loadHave(); have.delete(e.target.dataset.have); saveHave(have);
+        setTimeout(() => renderShopping(planRecipes()), 250);
+        return;
+      }
       const key = e.target.dataset.tick;
       if (key === undefined) return;
       const ticks = loadTicks();
@@ -231,7 +276,7 @@
     $("clear-plan").onclick = () => {
       if (!clearArmed) { clearArmed = true; $("clear-plan").textContent = "Click again to clear"; return; }
       clearArmed = false; $("clear-plan").textContent = "Clear plan";
-      savePlan([]); saveTicks({}); render();
+      savePlan([]); saveTicks({}); saveHave(new Set()); render();
     };
 
     window.onPlanChanged = render;

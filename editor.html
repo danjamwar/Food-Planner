@@ -93,7 +93,7 @@
 
           <fieldset>
             <legend>Ingredients *</legend>
-            <p class="hint">Use simple names (e.g. "garlic") and pick from the suggestions so matching works.</p>
+            <p class="hint">Use simple names (e.g. "garlic") and pick from the suggestions so matching works. Drag <strong>⋮⋮</strong> or use ▲▼ to reorder (or <kbd>Alt</kbd>+<kbd>↑</kbd>/<kbd>↓</kbd> while typing).</p>
             <div id="ingredient-rows"></div>
             <button type="button" id="add-row" class="btn btn-secondary">+ Add ingredient</button>
             <datalist id="known-ingredients"></datalist>
@@ -327,14 +327,61 @@
     // ---------- Form ----------
     function addRow(item = "", qty = "") {
       const row = document.createElement("div");
-      row.className = "ingredient-row";
+      row.className = "ingredient-row sortable";
       row.innerHTML = `
+        <span class="drag-handle" title="Drag to reorder" aria-hidden="true">⋮⋮</span>
         <input class="ing-item" list="known-ingredients" placeholder="Ingredient" value="${escapeHtml(item)}" />
         <input class="ing-qty" placeholder="Amount (e.g. 500 g)" value="${escapeHtml(qty)}" />
+        <span class="move-btns">
+          <button type="button" class="move" data-move="-1" aria-label="Move up" title="Move up">▲</button>
+          <button type="button" class="move" data-move="1" aria-label="Move down" title="Move down">▼</button>
+        </span>
         <button type="button" class="remove" aria-label="Remove ingredient">✕</button>`;
       row.querySelector(".remove").onclick = () => { row.remove(); if (!rows.children.length) addRow(); setDirty(true); };
+      // Only start dragging from the handle, so text in the boxes can still be selected.
+      const handle = row.querySelector(".drag-handle");
+      handle.addEventListener("pointerdown", () => { row.draggable = true; });
+      row.addEventListener("dragend", () => { row.draggable = false; row.classList.remove("dragging"); setDirty(true); });
+      row.addEventListener("dragstart", (e) => { row.classList.add("dragging"); e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", ""); });
       rows.appendChild(row);
     }
+
+    // ▲ / ▼ buttons
+    rows.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-move]");
+      if (!btn) return;
+      moveRow(btn.closest(".ingredient-row"), Number(btn.dataset.move), btn.dataset.move);
+    });
+    // Keyboard: Alt + ↑ / ↓ while typing in an ingredient row
+    rows.addEventListener("keydown", (e) => {
+      if (!e.altKey || (e.key !== "ArrowUp" && e.key !== "ArrowDown")) return;
+      const row = e.target.closest(".ingredient-row");
+      if (!row) return;
+      e.preventDefault();
+      const field = e.target.classList.contains("ing-qty") ? ".ing-qty" : ".ing-item";
+      moveRow(row, e.key === "ArrowUp" ? -1 : 1);
+      row.querySelector(field).focus();
+    });
+    function moveRow(row, dir, refocusMove) {
+      const target = dir < 0 ? row.previousElementSibling : row.nextElementSibling;
+      if (!target) return;
+      dir < 0 ? rows.insertBefore(row, target) : rows.insertBefore(target, row);
+      setDirty(true);
+      row.classList.add("moved");
+      setTimeout(() => row.classList.remove("moved"), 400);
+      if (refocusMove) row.querySelector(`[data-move="${refocusMove}"]`).focus();
+    }
+    // Drag and drop: move the dragged row to where the mouse is.
+    rows.addEventListener("dragover", (e) => {
+      const dragging = rows.querySelector(".dragging");
+      if (!dragging) return;
+      e.preventDefault();
+      const after = [...rows.querySelectorAll(".ingredient-row:not(.dragging)")]
+        .find((r) => e.clientY < r.getBoundingClientRect().top + r.offsetHeight / 2);
+      after ? rows.insertBefore(dragging, after) : rows.appendChild(dragging);
+    });
+    rows.addEventListener("drop", (e) => e.preventDefault());
+
     $("add-row").onclick = () => { addRow(); rows.lastChild.querySelector("input").focus(); };
 
     function fillForm(d) {
