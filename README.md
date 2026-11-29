@@ -15,8 +15,8 @@ When you push to GitHub, GitHub Pages (Jekyll) reads every file in `_recipes` an
 title: Beef Tacos
 description: Spiced beef mince in taco shells with fresh salad and cheese.
 image: images/beef-tacos.jpg   # optional
-time: 30          # minutes
-serves: 4
+time: 30          # minutes (optional)
+serves: 4         # optional
 tags: [mexican, beef, family]
 ingredients:
   - { item: beef mince, qty: 500 g }
@@ -56,6 +56,10 @@ After saving, the form walks you through it:
 1. **Add to GitHub** opens GitHub with the recipe file filled in. Click **Commit changes**. (For edits, **Update on GitHub** copies the new version and opens the file. Select all, paste and commit.)
 2. If you chose a photo, **Download photo** gives you the resized, correctly named file, and **Open GitHub upload page** opens the `images` folder. Drag it in and commit.
 
+### Offline, on your computer
+
+Open `editor.html` from this folder in **Chrome or Edge** (double-click it). Click **Select your Food-Planner folder** and allow access. You can then pick any recipe (or **+ New**), edit it in a form and **Save** (Ctrl+S). Changes and photos are written straight into `_recipes` and `images`. Commit and push to publish them. Any extra fields in a recipe file (e.g. `cuisine`) are kept. `editor.html` is excluded from the website.
+
 ### By hand
 
 Copy a file in `_recipes`, rename it and edit it. Put any photo in `images` and add an `image:` line. Then commit and push.
@@ -68,12 +72,15 @@ _recipes/      One .md file per recipe  <- add recipes here
 images/        Recipe photos
 index.html     Home: browse/search recipes + "search by ingredients"
 recipe.html    Recipe detail (recipe.html?id=...) + similar recipes
-add.html       Add-a-recipe form
+add.html       Add/edit form (on the website)
+editor.html    Offline editor (open from your folder in Chrome/Edge)
 about.html     How it works
 css/styles.css Styles
 js/recipes.js  Template that GitHub Pages turns into the recipe list
 js/app.js      Shared code (matching, saving, GitHub links)
-js/github.js   Saving straight to GitHub (token, one-commit upload, photo resizing)
+js/github.js   Saving straight to GitHub (token, one-commit upload)
+js/recipe-file.js  Reading/writing recipe files and resizing photos (site + editor)
+js/vendor/     js-yaml (reads recipe files in the offline editor)
 ```
 
 ## Publishing on GitHub Pages

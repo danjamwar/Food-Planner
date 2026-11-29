@@ -47,28 +47,6 @@ function uniqueId(title) {
   return id;
 }
 
-// ---- Turning a recipe into a _recipes/*.md file ----
-const q = (v) => JSON.stringify(String(v ?? "")); // quoted YAML string
-
-function recipeToMarkdown(r) {
-  const lines = [
-    "---",
-    `title: ${q(r.title)}`,
-    `description: ${q(r.description)}`,
-    ...(r.image ? [`image: ${q(r.image)}`] : []),
-    `time: ${Number(r.time) || 0}`,
-    `serves: ${Number(r.serves) || 0}`,
-    `tags: [${(r.tags || []).map(q).join(", ")}]`,
-    "ingredients:",
-    ...r.ingredients.map((i) => `  - { item: ${q(i.item)}, qty: ${q(i.qty)} }`),
-    "---",
-    "",
-    ...(r.steps || []).map((s, n) => `${n + 1}. ${s}`),
-    ""
-  ];
-  return lines.join("\n");
-}
-
 // Your GitHub repo ("username/repo"), from _config.yml / GitHub Pages, or guessed from the URL.
 function githubRepo() {
   if (window.GITHUB_REPO) return window.GITHUB_REPO;
@@ -258,6 +236,14 @@ function recipesUsing(chosen) {
     .sort((a, b) => b.shared.length - a.shared.length || b.score - a.score);
 }
 
+// "⏱ 30 min · 👥 Serves 4", leaving out whichever isn't filled in.
+function recipeMeta(r) {
+  const parts = [];
+  if (Number(r.time) > 0) parts.push(`⏱ ${Number(r.time)} min`);
+  if (Number(r.serves) > 0) parts.push(`👥 Serves ${Number(r.serves)}`);
+  return parts.length ? `<div class="meta">${parts.join(" · ")}</div>` : "";
+}
+
 // Picture to show: the browser copy of a just-added photo, else the image path/link.
 function imageSrc(r) {
   return r.imageData || r.image || "";
@@ -285,7 +271,7 @@ function recipeCard(r, match) {
       <div class="card-body">
         <h3>${escapeHtml(r.title)}</h3>
         <p>${escapeHtml(r.description)}</p>
-        <div class="meta">⏱ ${r.time} min · 👥 Serves ${r.serves}</div>
+        ${recipeMeta(r)}
         ${matchHtml}
       </div>
     </a>`;

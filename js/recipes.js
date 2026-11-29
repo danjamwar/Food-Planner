@@ -10,8 +10,8 @@ window.RECIPES = [
     "title": {{ r.title | jsonify }},
     "description": {{ r.description | default: "" | jsonify }},
     "image": {{ r.image | default: "" | jsonify }},
-    "time": {{ r.time | default: 0 | jsonify }},
-    "serves": {{ r.serves | default: 0 | jsonify }},
+    "time": {{ r.time | default: "" | jsonify }},
+    "serves": {{ r.serves | default: "" | jsonify }},
     "tags": {{ r.tags | jsonify }},
     "ingredients": {{ r.ingredients | jsonify }},
     "method": {{ r.content | markdownify | jsonify }}

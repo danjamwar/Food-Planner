@@ -24,18 +24,89 @@
       <p>Plan meals that share ingredients so you buy less and waste less.</p>
     </section>
 
-    <div class="box" style="margin-bottom: 48px">
+    <div class="box about-box">
       <h2>How it works</h2>
       <ol class="steps">
         <li><strong>Pick a recipe</strong> and scroll down to see other recipes that use many of the same ingredients, ranked by match percentage.</li>
         <li><strong>Search by ingredients</strong> on the home page: tick what you have and see which recipes use the most of it.</li>
-        <li><strong>Add a recipe</strong> with the form. Click <strong>Add to GitHub</strong> to save it to the site for everyone. Every recipe is its own file in the <code>_recipes</code> folder of the repo.</li>
+        <li><strong>Add or edit recipes</strong> right here on the site. See below for how.</li>
       </ol>
       <h2>How matching is scored</h2>
       <p>Two recipes are compared by their shared ingredients divided by all the unique ingredients across both. A higher percentage means more overlap.</p>
     </div>
+
+    <div class="box about-box" id="adding">
+      <h2>Adding a new recipe</h2>
+      <ol class="steps">
+        <li>Go to <a href="add.html">Add recipe</a>.</li>
+        <li>Fill in the name and a short description. The time and how many it serves are optional. Tags (e.g. <em>chicken, quick</em>) help with searching.</li>
+        <li>Add the <strong>ingredients</strong> one per row: the ingredient name on the left and the amount on the right.</li>
+        <li>Type the <strong>method</strong> with one step per line. The steps are numbered for you.</li>
+        <li>Optionally choose a <strong>photo</strong>. It's resized automatically and named after the recipe.</li>
+        <li>Click <strong>Save recipe</strong>.</li>
+      </ol>
+
+      <h3>Tips for good matches</h3>
+      <ul class="tips">
+        <li><strong>Keep ingredient names simple</strong>: "garlic", not "2 cloves minced garlic". Put amounts and prep ("2 cloves, crushed") in the amount box.</li>
+        <li><strong>Pick from the suggestions</strong> as you type, so the same ingredient is always spelled the same way. "Beef mince" and "minced beef" count as different ingredients.</li>
+        <li>Photos look best in landscape (wider than tall).</li>
+      </ul>
+
+      <h3>Where your recipe goes</h3>
+      <p>Every recipe is saved as its own file in the <code>_recipes</code> folder of the GitHub repo, and photos go in the <code>images</code> folder. GitHub rebuilds the site whenever these change.</p>
+      <p>How you get it there depends on whether this browser is connected to GitHub. Look at the <strong>GitHub connection</strong> box at the top of the Add recipe page.</p>
+
+      <div class="about-cols">
+        <div class="about-card">
+          <h4>✓ Connected (recommended)</h4>
+          <p>Clicking <strong>Save</strong> puts the recipe and its photo on GitHub in one step, with nothing else to do.</p>
+          <p class="hint">To connect, open the GitHub connection box and follow the steps to create a token. It's a one-off. The token is stored only in that browser, so use <strong>Disconnect</strong> on shared computers. If it expires, just make a new one.</p>
+        </div>
+        <div class="about-card">
+          <h4>Not connected</h4>
+          <p>After saving, the page walks you through it:</p>
+          <ol class="steps">
+            <li><strong>Add to GitHub</strong> opens GitHub with the recipe already filled in. Click <strong>Commit changes</strong>.</li>
+            <li>If you added a photo, click <strong>Download photo</strong>, then <strong>Open GitHub upload page</strong>, drag the photo in and click <strong>Commit changes</strong>.</li>
+          </ol>
+          <p class="hint">You need to be signed in to GitHub with access to the repo.</p>
+        </div>
+      </div>
+
+      <h3>When will it appear?</h3>
+      <p>GitHub takes about a minute to rebuild the site. Until then, the recipe already shows in the browser you added it from, marked <span class="badge">Saved in this browser</span>. After a minute, click <strong>↻ Check for updates</strong> at the top of any page to load the latest recipes without waiting.</p>
+      <p>Recipes that haven't made it to GitHub yet are listed under <strong>Saved in this browser</strong> at the bottom of the Add recipe page, where you can finish adding them or delete them.</p>
+    </div>
+
+    <div class="box about-box">
+      <h2>Editing a recipe</h2>
+      <ol class="steps">
+        <li>Open the recipe and click <strong>✎ Edit recipe</strong>.</li>
+        <li>Make your changes (you can also swap or remove the photo) and click <strong>Save changes</strong>.</li>
+        <li><strong>Connected:</strong> that's it, the change is on GitHub.<br />
+            <strong>Not connected:</strong> click <strong>Update on GitHub</strong>. The new version is copied for you and the recipe file opens on GitHub. Select everything there (<kbd>Ctrl</kbd>+<kbd>A</kbd>), paste (<kbd>Ctrl</kbd>+<kbd>V</kbd>) and click <strong>Commit changes</strong>.</li>
+      </ol>
+      <p class="hint">You can also edit recipe files directly on GitHub, in the <code>_recipes</code> folder.</p>
+    </div>
+
+    <div class="box about-box">
+      <h2>Editing offline on your computer</h2>
+      <p>If you have the Food-Planner folder on your computer (e.g. through GitHub Desktop), you can add and edit recipes without the internet.</p>
+      <ol class="steps">
+        <li>In the Food-Planner folder, open <code>editor.html</code> in <strong>Chrome</strong> or <strong>Edge</strong> (double-click it, or right-click → Open with).</li>
+        <li>Click <strong>Select your Food-Planner folder</strong>, pick the main Food-Planner folder and click <strong>Allow</strong> when asked. Next time, just click <strong>Reopen</strong>.</li>
+        <li>Pick a recipe from the list, or click <strong>+ New</strong>. Make your changes and click <strong>Save</strong> (or press <kbd>Ctrl</kbd>+<kbd>S</kbd>). Photos are resized and saved into the <code>images</code> folder.</li>
+        <li>Commit and push the changes (e.g. in GitHub Desktop) to put them on the live site.</li>
+      </ol>
+      <p class="hint">The offline editor isn't part of the website. It only works when opened from your folder.</p>
+    </div>
   </main>
 
   <footer class="site-footer">Food Planner · Hosted on GitHub Pages</footer>
+
+  <script src="js/recipes.js"></script>
+  <script src="js/recipe-file.js"></script>
+  <script src="js/app.js"></script>
 </body>
 </html>

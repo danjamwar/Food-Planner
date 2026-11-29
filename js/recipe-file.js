@@ -1,0 +1,86 @@
+// Reading and writing recipe files (_recipes/*.md) and preparing photos.
+// Shared by the website and the offline editor (editor.html).
+
+// Fields the forms know about. Anything else in a file (e.g. "cuisine") is kept as-is.
+const KNOWN_FIELDS = ["title", "description", "image", "time", "serves", "tags", "ingredients"];
+
+const yamlString = (v) => JSON.stringify(String(v ?? "")); // a quoted YAML string
+
+// Recipe object -> file text.
+function recipeToMarkdown(r) {
+  const lines = [
+    "---",
+    `title: ${yamlString(r.title)}`,
+    `description: ${yamlString(r.description)}`,
+    ...(r.image ? [`image: ${yamlString(r.image)}`] : []),
+    ...(Number(r.time) > 0 ? [`time: ${Number(r.time)}`] : []),
+    ...(Number(r.serves) > 0 ? [`serves: ${Number(r.serves)}`] : []),
+    `tags: [${(r.tags || []).map(yamlString).join(", ")}]`,
+    "ingredients:",
+    ...r.ingredients.map((i) => `  - { item: ${yamlString(i.item)}, qty: ${yamlString(i.qty)} }`)
+  ];
+  if (r.extra && Object.keys(r.extra).length && window.jsyaml) {
+    lines.push(window.jsyaml.dump(r.extra, { lineWidth: -1 }).trimEnd());
+  }
+  lines.push("---", "", ...(r.steps || []).map((s, n) => `${n + 1}. ${s}`), "");
+  return lines.join("\n");
+}
+
+// File text -> recipe object. Needs js/vendor/js-yaml.min.js on the page.
+function parseRecipeFile(text, id) {
+  const match = text.replace(/^﻿/, "").match(/^---\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n([\s\S]*))?$/);
+  if (!match) throw new Error("It doesn't start with a --- details section.");
+  let data;
+  try {
+    data = window.jsyaml.load(match[1]) || {};
+  } catch (err) {
+    throw new Error(`The details section has a mistake: ${err.reason || err.message}`);
+  }
+  const steps = (match[2] || "")
+    .split(/\r?\n/)
+    .map((line) => line.trim().replace(/^(\d+[.)]|[-*])\s+/, ""))
+    .filter(Boolean);
+  const extra = {};
+  Object.keys(data).forEach((k) => { if (!KNOWN_FIELDS.includes(k)) extra[k] = data[k]; });
+  const tags = Array.isArray(data.tags) ? data.tags : data.tags ? String(data.tags).split(",") : [];
+  return {
+    id,
+    title: String(data.title ?? id),
+    description: String(data.description ?? ""),
+    image: String(data.image ?? ""),
+    time: data.time ?? "",
+    serves: data.serves ?? "",
+    tags: tags.map((t) => String(t).trim()).filter(Boolean),
+    ingredients: (Array.isArray(data.ingredients) ? data.ingredients : []).map((i) =>
+      i && typeof i === "object"
+        ? { item: String(i.item ?? ""), qty: String(i.qty ?? "") }
+        : { item: String(i ?? ""), qty: "" }
+    ),
+    steps,
+    extra
+  };
+}
+
+// Resize a chosen photo and convert it to JPEG.
+// Returns { base64, fullDataUrl } (max 1600px) for saving and { preview } (max 800px) for showing.
+async function prepareImage(file) {
+  let bitmap;
+  try {
+    bitmap = await createImageBitmap(file);
+  } catch {
+    throw new Error("That file couldn't be read as an image. Try a JPG or PNG.");
+  }
+  const toJpeg = (max, quality) => {
+    const scale = Math.min(1, max / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(bitmap.width * scale);
+    canvas.height = Math.round(bitmap.height * scale);
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#fff"; // transparent PNGs get a white background
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    return canvas.toDataURL("image/jpeg", quality);
+  };
+  const full = toJpeg(1600, 0.85);
+  return { base64: full.split(",")[1], fullDataUrl: full, preview: toJpeg(800, 0.8) };
+}

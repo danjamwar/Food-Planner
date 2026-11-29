@@ -13,3 +13,4 @@ github_repo:
 exclude:
   - README.md
   - LICENSE
+  - editor.html   # offline editor: open it from your folder, not the website

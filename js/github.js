@@ -83,27 +83,3 @@ async function commitFiles(files, message, branch = "main") {
   });
   return commit;
 }
-
-// Resize a chosen photo and convert it to JPEG.
-// Returns { base64 } for uploading (max 1600px) and { preview } (max 800px data URL) for this browser.
-async function prepareImage(file) {
-  let bitmap;
-  try {
-    bitmap = await createImageBitmap(file);
-  } catch {
-    throw new Error("That file couldn't be read as an image. Try a JPG or PNG.");
-  }
-  const toJpeg = (max, quality) => {
-    const scale = Math.min(1, max / Math.max(bitmap.width, bitmap.height));
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.round(bitmap.width * scale);
-    canvas.height = Math.round(bitmap.height * scale);
-    const ctx = canvas.getContext("2d");
-    ctx.fillStyle = "#fff"; // transparent PNGs get a white background
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-    return canvas.toDataURL("image/jpeg", quality);
-  };
-  const full = toJpeg(1600, 0.85);
-  return { base64: full.split(",")[1], fullDataUrl: full, preview: toJpeg(800, 0.8) };
-}
