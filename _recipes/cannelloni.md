@@ -7,11 +7,12 @@ ingredients:
   - { item: "ricotta", qty: "600 g" }
   - { item: "spinach", qty: "250 g, thawed" }
   - { item: "passata", qty: "to cover" }
-  - { item: "grated cheese", qty: "to top" }
+  - { item: "cheese", qty: "to top" }
   - { item: "parsley", qty: "to taste" }
   - { item: "basil", qty: "to taste" }
   - { item: "nutmeg", qty: "to taste" }
-  - { item: "salt and pepper", qty: "to taste" }
+  - { item: "salt", qty: "to taste" }
+  - { item: "pepper", qty: "to taste" }
 ---
 
 1. Preheat the oven.

@@ -4,10 +4,10 @@ description: "A veggie-packed mince and passata sauce with red wine, for pasta o
 tags: ["pasta", "sauce", "mince"]
 ingredients:
   - { item: "mince meat", qty: "250 g" }
-  - { item: "passata sauce", qty: "1–2 jars" }
+  - { item: "pasta sauce", qty: "1–2 jars" }
   - { item: "red wine", qty: "½–1 cup" }
   - { item: "garlic", qty: "to taste" }
-  - { item: "carrots", qty: "1–2, finely diced" }
+  - { item: "carrot", qty: "1–2, finely diced" }
   - { item: "onion", qty: "1, finely diced" }
   - { item: "zucchini", qty: "1, finely diced" }
   - { item: "mushrooms", qty: "optional, diced" }

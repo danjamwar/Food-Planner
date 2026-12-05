@@ -10,7 +10,7 @@ ingredients:
   - { item: "sundried tomatoes", qty: "¼ cup" }
   - { item: "mushrooms", qty: "125 g, sliced" }
   - { item: "flour", qty: "1 tbsp" }
-  - { item: "broth", qty: "2 cups" }
+  - { item: "stock", qty: "2 cups" }
   - { item: "cream", qty: "1½ cups" }
   - { item: "salt", qty: "1 tsp" }
   - { item: "pepper", qty: "¼ tsp" }

@@ -6,7 +6,7 @@ ingredients:
   - { item: "rice", qty: "4 cups" }
   - { item: "water", qty: "4½ cups" }
   - { item: "cumin", qty: "1 tsp" }
-  - { item: "garlic", qty: "3 cloves" }
+  - { item: "garlic", qty: "3 cloves + for frying" }
   - { item: "cayenne pepper", qty: "1 tsp" }
   - { item: "sweet paprika", qty: "1 tsp" }
   - { item: "turmeric", qty: "1 tsp" }
@@ -15,7 +15,6 @@ ingredients:
   - { item: "small tomatoes", qty: "1 punnet" }
   - { item: "chorizo sausages", qty: "1–2" }
   - { item: "bacon rashers", qty: "3–4" }
-  - { item: "extra garlic", qty: "for frying" }
   - { item: "soy sauce", qty: "a small amount" }
   - { item: "tomato paste", qty: "1–2 tbsp" }
 ---

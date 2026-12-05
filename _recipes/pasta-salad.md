@@ -8,7 +8,7 @@ ingredients:
   - { item: "chili oil", qty: "to taste" }
   - { item: "chives", qty: "to taste" }
   - { item: "basil", qty: "to taste" }
-  - { item: "spring onion", qty: "to taste" }
+  - { item: "spring onions", qty: "to taste" }
   - { item: "cherry tomatoes", qty: "to taste, halved" }
   - { item: "lemon juice", qty: "to taste" }
 ---

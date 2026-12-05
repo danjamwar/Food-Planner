@@ -6,7 +6,7 @@ ingredients:
   - { item: "sausages", qty: "6" }
   - { item: "gnocchi", qty: "1 pack" }
   - { item: "garlic butter or oil", qty: "some" }
-  - { item: "fresh garlic", qty: "½–1 head, chopped" }
+  - { item: "garlic", qty: "½–1 head, chopped" }
   - { item: "fresh herbs (basil, oregano or parsley)", qty: "to taste" }
   - { item: "chili flakes", qty: "optional" }
   - { item: "parmesan", qty: "to taste" }

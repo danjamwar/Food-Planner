@@ -7,9 +7,9 @@ ingredients:
   - { item: "frozen spinach", qty: "250 g, thawed" }
   - { item: "cream cheese", qty: "250 g, softened" }
   - { item: "sour cream", qty: "300 g" }
-  - { item: "grated cheese", qty: "⅔ cup" }
+  - { item: "cheese", qty: "⅔ cup" }
   - { item: "French onion soup mix", qty: "40 g" }
-  - { item: "ground nutmeg", qty: "2 tsp" }
+  - { item: "nutmeg", qty: "2 tsp" }
   - { item: "garlic powder", qty: "1 tbsp" }
 ---
 
