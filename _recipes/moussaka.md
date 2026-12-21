@@ -9,7 +9,7 @@ ingredients:
   - { item: "garlic", qty: "to taste" }
   - { item: "cinnamon", qty: "1½ tsp" }
   - { item: "dried oregano", qty: "1 tsp" }
-  - { item: "lamb/pork mince", qty: "500 g", note: "lamb/pork" }
+  - { item: "lamb/pork mince", qty: "500 g" }
   - { item: "tomato puree", qty: "2 tbsp" }
   - { item: "red wine", qty: "½ cup" }
   - { item: "parsley", qty: "chopped" }
