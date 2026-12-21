@@ -5,7 +5,7 @@ tags: ["keto", "eggs", "vegetarian"]
 ingredients:
   - { item: "spinach", qty: "2 handfuls, fresh" }
   - { item: "cherry tomatoes", qty: "½ cup, halved" }
-  - { item: "large eggs", qty: "5" }
+  - { item: "egg", qty: "5" }
   - { item: "pesto", qty: "2 tbsp" }
   - { item: "olives", qty: "a small handful, sliced" }
   - { item: "feta cheese", qty: "2 tbsp, crumbled" }

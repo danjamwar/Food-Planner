@@ -10,7 +10,7 @@ ingredients:
   - { item: "garlic", qty: "2 tbsp, minced" }
   - { item: "oil", qty: "a little" }
   - { item: "soy sauce", qty: "to taste" }
-  - { item: "eggs", qty: "3–4, stirred" }
+  - { item: "egg", qty: "3–4, stirred" }
   - { item: "bacon rashers", qty: "3–4, diced" }
 ---
 
