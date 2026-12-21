@@ -17,7 +17,7 @@ ingredients:
   - { item: "paprika", qty: "to taste" }
   - { item: "cumin", qty: "to taste" }
   - { item: "marjoram", qty: "to taste" }
-  - { item: "baked potatoes or bread", qty: "to serve" }
+  - { item: "baked potatoes", qty: "to serve", or: "bread" }
 ---
 
 1. Chop the vegetables.

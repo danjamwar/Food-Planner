@@ -8,7 +8,7 @@ ingredients:
   - { item: "lime", qty: "1, juiced" }
   - { item: "coriander", qty: "1 handful" }
   - { item: "capsicum", qty: "1, diced" }
-  - { item: "chicken breast", qty: "300 g, diced" }
+  - { item: "chicken breasts", qty: "300 g, diced" }
 ---
 
 1. Dice and fry the chicken.

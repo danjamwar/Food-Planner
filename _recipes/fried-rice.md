@@ -6,7 +6,7 @@ ingredients:
   - { item: "rice", qty: "4 cups" }
   - { item: "frozen vegetables", qty: "2 cups" }
   - { item: "water", qty: "4½ cups" }
-  - { item: "vegeta or stock", qty: "1 tbsp" }
+  - { item: "vegeta", qty: "1 tbsp", or: "stock" }
   - { item: "garlic", qty: "2 tbsp, minced" }
   - { item: "oil", qty: "a little" }
   - { item: "soy sauce", qty: "to taste" }

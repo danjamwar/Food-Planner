@@ -66,11 +66,7 @@
         <div class="recipe-layout">
           <div class="box">
             <h2>Ingredients</h2>
-            <ul class="ingredients">
-              ${r.ingredients
-                .map((i) => `<li><span>${escapeHtml(i.item)}</span><span class="qty">${escapeHtml(i.qty)}</span></li>`)
-                .join("")}
-            </ul>
+            ${ingredientListHtml(r)}
           </div>
           <div class="box">
             <h2>Method</h2>

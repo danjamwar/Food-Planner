@@ -133,7 +133,7 @@ button.chip.selected { background: var(--green); border-color: var(--green); col
 fieldset { border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; margin: 0; }
 legend { font-weight: 600; font-size: 0.9rem; padding: 0 6px; }
 .hint { color: var(--muted); font-weight: 400; font-size: 0.85rem; margin: 0 0 10px; }
-.ingredient-row { display: grid; grid-template-columns: 2fr 1.5fr auto; gap: 8px; margin-bottom: 8px; }
+.ingredient-row { display: grid; grid-template-columns: 2fr 1.5fr auto auto; gap: 8px; margin-bottom: 8px; align-items: center; }
 .remove { border: none; background: none; color: var(--muted); cursor: pointer; font-size: 1rem; padding: 0 8px; }
 .remove:hover { color: var(--accent); }
 .btn {
@@ -158,7 +158,7 @@ legend { font-weight: 600; font-size: 0.9rem; padding: 0 6px; }
 .saved-item a { text-decoration: none; font-weight: 500; }
 .link-btn.danger { color: #b3261e; }
 .badge { display: inline-block; font-size: 0.75rem; background: var(--green-soft); color: var(--green); padding: 2px 8px; border-radius: 999px; margin-left: 8px; vertical-align: middle; }
-@media (max-width: 720px) { .ingredient-row { grid-template-columns: 1fr 1fr auto; } }
+@media (max-width: 720px) { .ingredient-row { grid-template-columns: 1fr 1fr auto auto; } }
 .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 16px; }
 .btn-row .btn { margin: 0; text-decoration: none; }
 .btn[hidden] { display: none; }
@@ -363,7 +363,7 @@ kbd { font-family: inherit; font-size: 0.85em; border: 1px solid var(--border); 
 }
 
 /* Reorderable ingredient rows (offline editor) */
-.ingredient-row.sortable { grid-template-columns: auto 2fr 1.5fr auto auto; align-items: center; transition: background 0.3s; border-radius: 8px; }
+.ingredient-row.sortable { grid-template-columns: auto 2fr 1.5fr auto auto auto; align-items: center; transition: background 0.3s; border-radius: 8px; }
 .drag-handle { cursor: grab; color: var(--muted); padding: 0 4px; font-size: 1.1rem; letter-spacing: -3px; user-select: none; touch-action: none; }
 .drag-handle:active { cursor: grabbing; }
 .ingredient-row.dragging { opacity: 0.5; background: var(--accent-soft); }
@@ -372,7 +372,26 @@ kbd { font-family: inherit; font-size: 0.85em; border: 1px solid var(--border); 
 .move { border: 1px solid var(--border); background: var(--surface); color: var(--muted); border-radius: 4px; font-size: 0.6rem; line-height: 1; padding: 3px 6px; cursor: pointer; }
 .move:hover { color: var(--accent); border-color: var(--accent); }
 .ingredient-row.sortable:first-child [data-move="-1"], .ingredient-row.sortable:last-child [data-move="1"] { visibility: hidden; }
-@media (max-width: 720px) { .ingredient-row.sortable { grid-template-columns: auto 1fr 1fr auto auto; } }
+@media (max-width: 720px) { .ingredient-row.sortable { grid-template-columns: auto 1fr 1fr auto auto auto; } }
 
 .have-box summary { color: var(--green); }
 .shop-list li.empty { padding: 12px 4px; }
+
+/* Ingredient extras: part / or / note */
+.more-btn { border: 1px solid var(--border); background: var(--surface); color: var(--muted); border-radius: 6px; padding: 4px 8px; cursor: pointer; font-size: 1rem; line-height: 1; }
+.more-btn:hover, .more-btn[aria-expanded="true"] { color: var(--accent); border-color: var(--accent); }
+.more-btn.has-extras { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
+.ing-extra { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1.3fr 1.3fr; gap: 8px; padding: 2px 0 8px 22px; }
+.ing-extra label { display: flex; flex-direction: column; gap: 2px; font-size: 0.75rem; font-weight: 600; color: var(--muted); }
+.ing-extra input { font: inherit; font-size: 0.9rem; font-weight: 400; padding: 7px 10px; border: 1px solid var(--border); border-radius: 8px; background: #fff; }
+@media (max-width: 720px) { .ing-extra { grid-template-columns: 1fr; padding-left: 0; } }
+
+/* Ingredient list on recipe pages */
+.ing-name { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; }
+.ing-alt-text { color: var(--muted); font-style: italic; font-size: 0.9em; font-weight: 400; }
+.ing-part-tag { font-size: 0.72rem; font-weight: 600; color: var(--accent); background: var(--accent-soft); padding: 1px 7px; border-radius: 999px; }
+.ing-note-text { flex-basis: 100%; color: var(--muted); font-size: 0.82rem; }
+.ing-heading { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--accent); margin: 18px 0 2px; }
+.ing-heading:first-of-type { margin-top: 4px; }
+.ingredients li .ing-name { flex: 1 1 auto; min-width: 0; }
+.ingredients li .qty { flex: 0 0 auto; max-width: 45%; }

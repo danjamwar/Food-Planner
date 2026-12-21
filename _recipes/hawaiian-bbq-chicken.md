@@ -7,8 +7,8 @@ ingredients:
   - { item: "BBQ sauce", qty: "1 cup" }
   - { item: "pineapple slices", qty: "1 can, juice reserved" }
   - { item: "soy sauce", qty: "2 tsp" }
-  - { item: "minced garlic", qty: "2–4 tbsp" }
-  - { item: "zucchinis", qty: "2, sliced" }
+  - { item: "garlic", qty: "2–4 tbsp", note: "minced" }
+  - { item: "zucchini", qty: "2, sliced" }
   - { item: "spring onions", qty: "to garnish" }
   - { item: "oil spray", qty: "for the foil" }
   - { item: "alfoil", qty: "4 pieces" }

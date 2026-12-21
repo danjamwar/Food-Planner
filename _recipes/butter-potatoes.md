@@ -5,7 +5,7 @@ tags: ["potato", "side", "baked"]
 ingredients:
   - { item: "potatoes", qty: "to taste" }
   - { item: "butter", qty: "2 knobs" }
-  - { item: "herbs or seasoning", qty: "optional" }
+  - { item: "herbs", qty: "optional", or: "seasoning" }
 ---
 
 1. Partially boil the potatoes until almost soft.

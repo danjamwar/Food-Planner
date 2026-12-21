@@ -8,7 +8,7 @@ ingredients:
   - { item: "frozen veg", qty: "to taste" }
   - { item: "onion", qty: "to taste" }
   - { item: "garlic", qty: "to taste" }
-  - { item: "apples and/or pears", qty: "sliced, to top" }
+  - { item: "apples", qty: "sliced, to top", or: "pears" }
   - { item: "butter", qty: "for the mash" }
   - { item: "parsley", qty: "chopped, for the mash" }
   - { item: "tomato sauce", qty: "to taste" }

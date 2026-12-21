@@ -3,14 +3,14 @@ title: "Thai Curry"
 description: "A flexible coconut seafood curry with red, green or laksa paste and crisp vegetables."
 tags: ["thai", "curry", "seafood"]
 ingredients:
-  - { item: "curry paste (red, green or laksa)", qty: "1–2 tbsp" }
+  - { item: "curry paste", qty: "1–2 tbsp", note: "red, green or laksa" }
   - { item: "oil", qty: "for frying" }
   - { item: "coconut milk", qty: "2 cans" }
   - { item: "seafood mix", qty: "300–400 g" }
   - { item: "snow peas, baby corn, carrot, bok choy and/or other veg", qty: "to taste" }
   - { item: "chili, lemongrass, ginger and/or garlic", qty: "to taste" }
-  - { item: "rice and/or bread", qty: "to serve" }
-  - { item: "vermicelli or noodles", qty: "optional, for laksa" }
+  - { item: "rice", qty: "to serve", or: "bread" }
+  - { item: "vermicelli", qty: "optional, for laksa", or: "noodles" }
 ---
 
 1. Soften the vegetables if needed.

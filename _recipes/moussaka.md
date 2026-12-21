@@ -4,7 +4,7 @@ description: "Layers of baked eggplant and spiced lamb or pork mince in red wine
 tags: ["greek", "mince", "eggplant", "baked"]
 ingredients:
   - { item: "olive oil", qty: "4 tbsp" }
-  - { item: "eggplants", qty: "3 medium or 2 large" }
+  - { item: "eggplant", qty: "3 medium or 2 large" }
   - { item: "onion", qty: "1, finely chopped" }
   - { item: "garlic", qty: "to taste" }
   - { item: "cinnamon", qty: "1½ tsp" }
@@ -13,10 +13,10 @@ ingredients:
   - { item: "tomato puree", qty: "2 tbsp" }
   - { item: "red wine", qty: "½ cup" }
   - { item: "parsley", qty: "chopped" }
-  - { item: "milk (béchamel)", qty: "500 ml" }
+  - { item: "milk", qty: "500 ml", part: "béchamel" }
   - { item: "butter", qty: "60 g" }
   - { item: "plain flour", qty: "60 g" }
-  - { item: "cheese (béchamel)", qty: "50 g" }
+  - { item: "cheese", qty: "50 g", part: "béchamel" }
   - { item: "egg", qty: "2, beaten" }
   - { item: "nutmeg", qty: "lots, grated" }
   - { item: "salt and pepper", qty: "to season" }

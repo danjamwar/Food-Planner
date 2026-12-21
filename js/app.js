@@ -107,7 +107,7 @@ function normaliseRecipe(r) {
   return {
     ...r,
     tags: r.tags || [],
-    ingredients: (r.ingredients || []).map((i) => ({ item: String(i.item ?? ""), qty: String(i.qty ?? "") }))
+    ingredients: (r.ingredients || []).map(cleanIngredient)
   };
 }
 
@@ -289,6 +289,39 @@ function recipeMeta(r) {
   if (Number(r.time) > 0) parts.push(`⏱ ${Number(r.time)} min`);
   if (Number(r.serves) > 0) parts.push(`👥 Serves ${Number(r.serves)}`);
   return parts.length ? `<div class="meta">${parts.join(" · ")}</div>` : "";
+}
+
+// Ingredient list for the recipe page.
+// Shown under part headings ("Brownie", "Cheesecake") when the parts are grouped together;
+// otherwise each part is a small label so the order is never changed.
+function ingredientListHtml(r) {
+  const row = (i, showPart) => `
+    <li>
+      <span class="ing-name">${escapeHtml(i.item)}${i.or ? ` <span class="ing-alt-text">or ${escapeHtml(i.or)}</span>` : ""}${
+        showPart && i.part ? ` <span class="ing-part-tag">${escapeHtml(i.part)}</span>` : ""}${
+        i.note ? `<span class="ing-note-text">${escapeHtml(i.note)}</span>` : ""}</span>
+      <span class="qty">${escapeHtml(i.qty)}</span>
+    </li>`;
+  const list = r.ingredients;
+  const parts = list.map((i) => i.part || "");
+  const named = parts.filter(Boolean);
+  // Headings work if: no unlabelled item comes after a labelled one, and each part is in one block.
+  const firstPart = parts.findIndex(Boolean);
+  const blocks = parts.filter((p, n) => p && p !== parts[n - 1]);
+  const useHeadings = named.length > 0 && parts.slice(firstPart).every(Boolean) && new Set(blocks).size === blocks.length;
+  if (!useHeadings) return `<ul class="ingredients">${list.map((i) => row(i, true)).join("")}</ul>`;
+  let html = "", open = false, current = null;
+  list.forEach((i) => {
+    const p = i.part || "";
+    if (!open || p !== current) {
+      if (open) html += "</ul>";
+      if (p) html += `<h3 class="ing-heading">${escapeHtml(p.charAt(0).toUpperCase() + p.slice(1))}</h3>`;
+      html += `<ul class="ingredients">`;
+      open = true; current = p;
+    }
+    html += row(i, false);
+  });
+  return html + "</ul>";
 }
 
 // Picture to show: the browser copy of a just-added photo, else the image path/link.

@@ -8,7 +8,7 @@ ingredients:
   - { item: "lemon juice", qty: "⅓ cup" }
   - { item: "lemon zest", qty: "to taste" }
   - { item: "vanilla", qty: "1 tsp" }
-  - { item: "sweet biscuits (base)", qty: "375 g" }
+  - { item: "sweet biscuits", qty: "375 g", part: "base" }
   - { item: "butter", qty: "150 g, softened" }
   - { item: "lemon curd", qty: "to top" }
 ---

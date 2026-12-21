@@ -119,6 +119,7 @@ const TIDY = (() => {
 
   // Rename ingredients in one recipe. fromSet: lower-case names to replace; to: new name.
   // If the recipe ends up with the same ingredient twice, the rows are combined ("1 tbsp + 2 tsp").
+  // Rows for different parts of a recipe (e.g. sugar for the brownie and for the cheesecake) are kept apart.
   function renameInRecipe(ingredients, fromSet, to) {
     const out = [];
     let changed = false;
@@ -126,13 +127,27 @@ const TIDY = (() => {
       const lower = ing.item.trim().toLowerCase();
       const item = fromSet.has(lower) ? to : ing.item;
       if (item !== ing.item) changed = true;
-      const existing = out.find((o) => o.item.trim().toLowerCase() === item.trim().toLowerCase());
+      // Keep extra describing words as a note: "frozen spinach" -> "spinach", note "frozen".
+      let note = ing.note || "";
+      if (fromSet.has(lower)) {
+        const toWords = to.toLowerCase().split(/\s+/);
+        const oldWords = lower.replace(/[()]/g, " ").split(/\s+/).filter(Boolean);
+        const extra = oldWords.filter((w) => !toWords.includes(w) && !toWords.includes(w.replace(/s$/, "")) && !toWords.includes(w + "s"));
+        const contained = toWords.every((w) => oldWords.includes(w) || oldWords.includes(w + "s") || oldWords.includes(w.replace(/s$/, "")));
+        if (contained && extra.length && !note.toLowerCase().includes(extra.join(" "))) {
+          note = note ? `${extra.join(" ")}, ${note}` : extra.join(" ");
+        }
+      }
+      const existing = out.find((o) => o.item.trim().toLowerCase() === item.trim().toLowerCase() &&
+        (o.part || "") === (ing.part || "") && (o.or || "") === (ing.or || "") && (o.note || "") === note);
       if (existing && fromSet.has(lower)) {
         const qtys = [existing.qty, ing.qty].map((q) => q.trim()).filter(Boolean);
         existing.qty = [...new Set(qtys)].join(" + ");
         changed = true;
       } else {
-        out.push({ item, qty: ing.qty });
+        const row = { ...ing, item };
+        if (note) row.note = note;
+        out.push(row);
       }
     }
     return { ingredients: out, changed };

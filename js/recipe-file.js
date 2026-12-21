@@ -6,6 +6,18 @@ const KNOWN_FIELDS = ["title", "description", "image", "time", "serves", "tags",
 
 const yamlString = (v) => JSON.stringify(String(v ?? "")); // a quoted YAML string
 
+// Extra details an ingredient can have (all optional):
+//   part: which part of the recipe it's for, e.g. "brownie", "sauce"
+//   or:   an alternative, e.g. "goats cheese"
+//   note: a short note, e.g. "with skin"
+const INGREDIENT_EXTRAS = ["part", "or", "note"];
+
+function ingredientLine(i) {
+  const fields = [`item: ${yamlString(i.item)}`, `qty: ${yamlString(i.qty)}`];
+  INGREDIENT_EXTRAS.forEach((k) => { if (String(i[k] ?? "").trim()) fields.push(`${k}: ${yamlString(String(i[k]).trim())}`); });
+  return `  - { ${fields.join(", ")} }`;
+}
+
 // Recipe object -> file text.
 function recipeToMarkdown(r) {
   const lines = [
@@ -17,7 +29,7 @@ function recipeToMarkdown(r) {
     ...(Number(r.serves) > 0 ? [`serves: ${Number(r.serves)}`] : []),
     `tags: [${(r.tags || []).map(yamlString).join(", ")}]`,
     "ingredients:",
-    ...r.ingredients.map((i) => `  - { item: ${yamlString(i.item)}, qty: ${yamlString(i.qty)} }`)
+    ...r.ingredients.map(ingredientLine)
   ];
   if (r.extra && Object.keys(r.extra).length && window.jsyaml) {
     lines.push(window.jsyaml.dump(r.extra, { lineWidth: -1 }).trimEnd());
@@ -51,14 +63,21 @@ function parseRecipeFile(text, id) {
     time: data.time ?? "",
     serves: data.serves ?? "",
     tags: tags.map((t) => String(t).trim()).filter(Boolean),
-    ingredients: (Array.isArray(data.ingredients) ? data.ingredients : []).map((i) =>
-      i && typeof i === "object"
-        ? { item: String(i.item ?? ""), qty: String(i.qty ?? "") }
-        : { item: String(i ?? ""), qty: "" }
-    ),
+    ingredients: (Array.isArray(data.ingredients) ? data.ingredients : []).map(cleanIngredient),
     steps,
     extra
   };
+}
+
+// Any ingredient (from a file or the site's data) -> { item, qty, part?, or?, note? } as plain text.
+function cleanIngredient(i) {
+  if (!i || typeof i !== "object") return { item: String(i ?? ""), qty: "" };
+  const out = { item: String(i.item ?? ""), qty: String(i.qty ?? "") };
+  INGREDIENT_EXTRAS.forEach((k) => {
+    const v = Array.isArray(i[k]) ? i[k].join(", ") : String(i[k] ?? "").trim();
+    if (v) out[k] = v;
+  });
+  return out;
 }
 
 // Resize a chosen photo and convert it to JPEG.
@@ -84,3 +103,48 @@ async function prepareImage(file) {
   const full = toJpeg(1600, 0.85);
   return { base64: full.split(",")[1], fullDataUrl: full, preview: toJpeg(800, 0.8) };
 }
+
+// ---------- Ingredient rows in forms (website form + offline editor) ----------
+const COMMON_PARTS = ["base", "batter", "crumble", "dough", "dressing", "filling", "glaze", "icing",
+  "marinade", "sauce", "topping", "to serve"];
+
+// The "⋯" button and the hidden Part / Or / Note boxes for one ingredient row.
+function ingredientExtrasHtml(i = {}) {
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const has = INGREDIENT_EXTRAS.some((k) => String(i[k] ?? "").trim());
+  return {
+    button: `<button type="button" class="more-btn${has ? " has-extras" : ""}" aria-expanded="${has}" title="Part of recipe, alternative, note">⋯</button>`,
+    panel: `<div class="ing-extra"${has ? "" : " hidden"}>
+        <label>Part <input class="ing-part" list="known-parts" placeholder="e.g. sauce, base" value="${esc(i.part)}" /></label>
+        <label>Or <input class="ing-or" placeholder="alternative, e.g. goats cheese" value="${esc(i.or)}" /></label>
+        <label>Note <input class="ing-note" placeholder="e.g. with skin" value="${esc(i.note)}" /></label>
+      </div>`
+  };
+}
+
+// Read one form row back into an ingredient.
+function readIngredientRow(row) {
+  const val = (sel) => (row.querySelector(sel)?.value || "").trim();
+  const out = { item: val(".ing-item").toLowerCase(), qty: val(".ing-qty") };
+  const part = val(".ing-part").toLowerCase(), alt = val(".ing-or"), note = val(".ing-note");
+  if (part) out.part = part;
+  if (alt) out.or = alt;
+  if (note) out.note = note;
+  return out;
+}
+
+// Parts used in these recipes plus common ones, for the Part box suggestions.
+function knownPartsHtml(recipes) {
+  const set = new Set(COMMON_PARTS);
+  recipes.forEach((r) => (r.ingredients || []).forEach((i) => i.part && set.add(String(i.part).toLowerCase())));
+  return [...set].sort().map((p) => `<option value="${p.replace(/"/g, "&quot;")}">`).join("");
+}
+
+document.addEventListener("click", (e) => {
+  const btn = e.target.closest(".more-btn");
+  if (!btn) return;
+  const panel = btn.closest(".ingredient-row").querySelector(".ing-extra");
+  panel.hidden = !panel.hidden;
+  btn.setAttribute("aria-expanded", !panel.hidden);
+  if (!panel.hidden) panel.querySelector("input").focus();
+});

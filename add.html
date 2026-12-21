@@ -91,10 +91,11 @@
 
       <fieldset>
         <legend>Ingredients *</legend>
-        <p class="hint">Use simple names (e.g. "garlic", not "2 cloves minced garlic"), and pick from the suggestions where possible so matching works.</p>
+        <p class="hint">Use simple names (e.g. "garlic", not "2 cloves minced garlic"), and pick from the suggestions where possible so matching works. Click <strong>⋯</strong> to say which <strong>part</strong> of the recipe it's for (e.g. sauce), an <strong>or</strong> alternative, or a <strong>note</strong>.</p>
         <div id="ingredient-rows"></div>
         <button type="button" id="add-row" class="btn btn-secondary">+ Add ingredient</button>
         <datalist id="known-ingredients"></datalist>
+        <datalist id="known-parts"></datalist>
       </fieldset>
 
       <label class="field">Method * <span class="hint">(one step per line)</span>
@@ -196,14 +197,18 @@
 
     // ---------- Ingredients ----------
     $("known-ingredients").innerHTML = allIngredients().map((i) => `<option value="${escapeHtml(i)}">`).join("");
+    $("known-parts").innerHTML = knownPartsHtml(window.RECIPES);
 
-    function addRow(item = "", qty = "") {
+    function addRow(item = "", qty = "", extras = {}) {
+      const x = ingredientExtrasHtml(extras);
       const row = document.createElement("div");
       row.className = "ingredient-row";
       row.innerHTML = `
         <input class="ing-item" list="known-ingredients" placeholder="Ingredient" value="${escapeHtml(item)}" />
         <input class="ing-qty" placeholder="Amount (e.g. 500 g)" value="${escapeHtml(qty)}" />
-        <button type="button" class="remove" aria-label="Remove ingredient">✕</button>`;
+        ${x.button}
+        <button type="button" class="remove" aria-label="Remove ingredient">✕</button>
+        ${x.panel}`;
       row.querySelector(".remove").onclick = () => { row.remove(); if (!rows.children.length) addRow(); };
       rows.appendChild(row);
     }
@@ -228,7 +233,7 @@
       field("steps").value = stepsFromRecipe(editing).join("\n");
       if (/^https?:/i.test(editing.image || "")) field("image").value = editing.image;
       else currentImage = editing.image || "";
-      editing.ingredients.forEach((i) => addRow(i.item, i.qty));
+      editing.ingredients.forEach((i) => addRow(i.item, i.qty, i));
       addRow();
       $("submit-btn").textContent = "Save changes";
       $("another").textContent = "Add a new recipe";
@@ -283,7 +288,7 @@
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
       const ingredients = [...rows.querySelectorAll(".ingredient-row")]
-        .map((r) => ({ item: norm(r.querySelector(".ing-item").value), qty: r.querySelector(".ing-qty").value.trim() }))
+        .map(readIngredientRow)
         .filter((i) => i.item);
       const steps = field("steps").value.split("\n").map((s) => s.trim()).filter(Boolean);
       if (!ingredients.length || !steps.length) return showError("Please add at least one ingredient and one step.");

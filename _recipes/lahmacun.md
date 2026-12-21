@@ -4,7 +4,7 @@ description: "Turkish-style flatbreads topped with spiced lamb or beef mince and
 tags: ["turkish", "mince", "lamb", "baked"]
 ingredients:
   - { item: "pita bread", qty: "to serve" }
-  - { item: "lamb or beef mince", qty: "500 g" }
+  - { item: "lamb mince", qty: "500 g", or: "beef mince" }
   - { item: "onion", qty: "1" }
   - { item: "garlic", qty: "3–4 cloves" }
   - { item: "parsley", qty: "1 cup" }

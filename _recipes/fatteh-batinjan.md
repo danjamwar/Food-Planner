@@ -9,7 +9,7 @@ ingredients:
   - { item: "plain yoghurt", qty: "2 cups" }
   - { item: "onion", qty: "1" }
   - { item: "garlic", qty: "1" }
-  - { item: "large pita bread", qty: "1, cut up" }
+  - { item: "pita bread", qty: "1, cut up", note: "large" }
   - { item: "oil", qty: "for cooking and drizzling" }
   - { item: "lemon juice", qty: "to taste" }
   - { item: "salt and pepper", qty: "to taste" }

@@ -202,14 +202,23 @@
 
     function itemHtml(it, ticks, inHave = false) {
       const ticked = inHave || !!ticks[it.key];
+      // "Red Velvet Brownies (brownie, cheesecake)": one mention per recipe, with the parts it's for.
+      const byRecipe = [];
+      it.uses.forEach((u) => {
+        let e = byRecipe.find((x) => x.recipe === u.recipe);
+        if (!e) byRecipe.push(e = { recipe: u.recipe, parts: [] });
+        if (u.part && !e.parts.includes(u.part)) e.parts.push(u.part);
+      });
+      const where = (u) => `${escapeHtml(u.recipe)}${u.part ? ` (${escapeHtml(u.part)})` : ""}`;
       const detail = it.total
-        ? `<span class="qty-total">${escapeHtml(it.total)}</span> <span class="hint">· ${it.uses.map((u) => escapeHtml(u.recipe)).join(", ")}</span>`
-        : it.uses.map((u) => `${u.qty ? `<span class="qty-total">${escapeHtml(u.qty)}</span> ` : ""}<span class="hint">${escapeHtml(u.recipe)}</span>`).join("<br>");
+        ? `<span class="qty-total">${escapeHtml(it.total)}</span> <span class="hint">· ${byRecipe.map((e) => escapeHtml(e.recipe) + (e.parts.length ? ` (${e.parts.map(escapeHtml).join(", ")})` : "")).join(", ")}</span>`
+        : it.uses.map((u) => `${u.qty ? `<span class="qty-total">${escapeHtml(u.qty)}</span> ` : ""}<span class="hint">${where(u)}</span>`).join("<br>");
+      const alts = it.alts && it.alts.length ? ` <span class="ing-alt-text">or ${it.alts.map(escapeHtml).join(" / ")}</span>` : "";
       return `
         <li class="${ticked ? "ticked" : ""}">
           <label>
             <input type="checkbox" ${inHave ? "data-have" : "data-tick"}="${escapeHtml(it.key)}" ${ticked ? "checked" : ""} />
-            <span class="shop-text"><span class="shop-name">${escapeHtml(it.name)}</span><span class="shop-detail">${detail}</span></span>
+            <span class="shop-text"><span class="shop-name">${escapeHtml(it.name)}${alts}</span><span class="shop-detail">${detail}</span></span>
           </label>
         </li>`;
     }

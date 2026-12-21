@@ -3,11 +3,11 @@ title: "Gyudon"
 description: "Japanese beef bowl of thinly sliced beef and onion in soy sauce, finished with egg."
 tags: ["japanese", "beef", "quick"]
 ingredients:
-  - { item: "thinly sliced beef (like sizzle steak)", qty: "to taste" }
+  - { item: "thinly sliced beef", qty: "to taste", note: "like sizzle steak" }
   - { item: "egg", qty: "to taste" }
   - { item: "onion", qty: "sliced" }
-  - { item: "soy sauce or Maggi seasoning", qty: "to taste" }
-  - { item: "garlic and/or ginger", qty: "to taste" }
+  - { item: "soy sauce", qty: "to taste", or: "Maggi seasoning" }
+  - { item: "garlic", qty: "to taste", or: "ginger" }
   - { item: "rice and steamed greens", qty: "to serve" }
 ---
 

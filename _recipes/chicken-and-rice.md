@@ -5,7 +5,7 @@ tags: ["chicken", "rice", "one-pot"]
 ingredients:
   - { item: "chicken", qty: "250 g" }
   - { item: "oil", qty: "1 tbsp" }
-  - { item: "chicken soup (condensed okay)", qty: "1 can" }
+  - { item: "chicken soup", qty: "1 can", note: "condensed okay" }
   - { item: "water", qty: "1½ cups" }
   - { item: "paprika", qty: "¼ tsp" }
   - { item: "pepper", qty: "¼ tsp" }

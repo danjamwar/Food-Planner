@@ -4,7 +4,7 @@ description: "Crispy fried anchovies and toasted peanuts tossed in a sweet chili
 tags: ["malaysian", "snack", "seafood"]
 ingredients:
   - { item: "dried anchovies", qty: "to taste" }
-  - { item: "peanuts (with skin)", qty: "to taste" }
+  - { item: "peanuts", qty: "to taste", note: "with skin" }
   - { item: "Linghams chili sauce", qty: "to taste" }
   - { item: "sugar", qty: "to taste" }
   - { item: "oil", qty: "a little" }

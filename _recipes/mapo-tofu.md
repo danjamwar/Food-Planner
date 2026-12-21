@@ -12,7 +12,7 @@ ingredients:
   - { item: "mince", qty: "250 g" }
   - { item: "chili bean sauce", qty: "1–2 tbsp" }
   - { item: "tofu", qty: "1 pack" }
-  - { item: "cornstarch", qty: "1½ tsp" }
+  - { item: "cornflour", qty: "1½ tsp" }
   - { item: "water", qty: "¼ cup" }
   - { item: "sesame oil", qty: "¼ tsp" }
   - { item: "stock", qty: "⅔ cup" }

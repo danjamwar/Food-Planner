@@ -5,13 +5,13 @@ tags: ["gnocchi", "sausages", "one-tray"]
 ingredients:
   - { item: "sausages", qty: "6" }
   - { item: "gnocchi", qty: "1 pack" }
-  - { item: "garlic butter or oil", qty: "some" }
+  - { item: "garlic butter", qty: "some", or: "oil" }
   - { item: "garlic", qty: "½–1 head, chopped" }
-  - { item: "fresh herbs (basil, oregano or parsley)", qty: "to taste" }
+  - { item: "herbs", qty: "to taste", note: "fresh, basil, oregano or parsley" }
   - { item: "chili flakes", qty: "optional" }
   - { item: "parmesan", qty: "to taste" }
-  - { item: "seasonings (e.g. Texas mix)", qty: "to taste" }
-  - { item: "vegetables (broccolini or cherry tomatoes)", qty: "to taste" }
+  - { item: "seasonings", qty: "to taste", note: "e.g. Texas mix" }
+  - { item: "vegetables", qty: "to taste", note: "broccolini or cherry tomatoes" }
   - { item: "fetta", qty: "optional" }
   - { item: "Italian herbs", qty: "to taste" }
 ---

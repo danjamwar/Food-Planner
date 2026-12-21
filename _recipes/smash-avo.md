@@ -4,7 +4,7 @@ description: "Smashed avocado with crumbled feta (or goats cheese) and lemon jui
 tags: ["vegetarian", "breakfast", "quick"]
 ingredients:
   - { item: "avocado", qty: "1" }
-  - { item: "feta (or goats cheese)", qty: "½ block" }
+  - { item: "feta", qty: "½ block", or: "goats cheese" }
   - { item: "lemon juice", qty: "to taste" }
 ---
 

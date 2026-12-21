@@ -9,7 +9,7 @@ ingredients:
   - { item: "garlic", qty: "to taste" }
   - { item: "ginger", qty: "to taste" }
   - { item: "lemon juice", qty: "to taste" }
-  - { item: "soy sauce or stock", qty: "to taste" }
+  - { item: "soy sauce", qty: "to taste", or: "stock" }
   - { item: "vermicelli", qty: "to taste" }
 ---
 

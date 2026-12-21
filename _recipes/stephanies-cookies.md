@@ -11,7 +11,7 @@ ingredients:
   - { item: "vegetable oil", qty: "½ cup" }
   - { item: "egg", qty: "1" }
   - { item: "vanilla", qty: "1 tsp" }
-  - { item: "choc chips and/or nuts", qty: "1¾ cups" }
+  - { item: "choc chips", qty: "1¾ cups", or: "nuts" }
 ---
 
 1. Preheat the oven to 180°C (160°C fan forced).

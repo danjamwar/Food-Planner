@@ -6,11 +6,11 @@ ingredients:
   - { item: "onion", qty: "1–2" }
   - { item: "capsicum", qty: "1" }
   - { item: "broccoli", qty: "1" }
-  - { item: "zucchinis", qty: "1–2" }
+  - { item: "zucchini", qty: "1–2" }
   - { item: "lime", qty: "1" }
   - { item: "coriander", qty: "to taste" }
   - { item: "jumbo wraps", qty: "to serve" }
-  - { item: "avocados", qty: "1–2" }
+  - { item: "avocado", qty: "1–2" }
   - { item: "fajita seasoning", qty: "to taste" }
   - { item: "guacamole seasoning", qty: "to taste" }
   - { item: "oil", qty: "a little" }

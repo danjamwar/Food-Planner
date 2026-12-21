@@ -13,7 +13,7 @@ ingredients:
   - { item: "kecap manis", qty: "to taste" }
   - { item: "sweet chili sauce", qty: "to taste" }
   - { item: "hot chili sauce", qty: "to taste" }
-  - { item: "rice or noodles", qty: "to serve" }
+  - { item: "rice", qty: "to serve", or: "noodles" }
 ---
 
 1. Cook the onion and garlic. Add the chicken and cook, then add the cashews.

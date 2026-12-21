@@ -9,7 +9,7 @@ ingredients:
   - { item: "mango", qty: "to taste, cubed" }
   - { item: "coriander", qty: "to taste" }
   - { item: "fried noodles", qty: "to taste" }
-  - { item: "chicken or prawns", qty: "to taste" }
+  - { item: "chicken", qty: "to taste", or: "prawns" }
   - { item: "herbs", qty: "to taste" }
   - { item: "peanut butter", qty: "⅓ cup" }
   - { item: "lime juice", qty: "2½ tbsp" }

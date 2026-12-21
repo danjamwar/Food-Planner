@@ -4,17 +4,17 @@ description: "Baked strawberry, green apple and rhubarb filling under a cinnamon
 tags: ["dessert", "crumble", "baked", "fruit"]
 ingredients:
   - { item: "green apples", qty: "600 g (4–6)" }
-  - { item: "lemon juice (plus zest)", qty: "1–2 tbsp" }
+  - { item: "lemon juice", qty: "1–2 tbsp", note: "plus zest" }
   - { item: "rhubarb", qty: "2–3 sticks" }
   - { item: "strawberries", qty: "1 punnet (250 g)" }
   - { item: "vanilla essence", qty: "1–2 tbsp" }
   - { item: "white sugar", qty: "140 g (⅔ cup)" }
-  - { item: "rolled oats (crumble)", qty: "150 g (1½ cups)" }
+  - { item: "rolled oats", qty: "150 g (1½ cups)", part: "crumble" }
   - { item: "plain flour", qty: "150 g (1½ cups)" }
-  - { item: "brown sugar (crumble)", qty: "220 g (1 cup)" }
-  - { item: "ground cinnamon (crumble)", qty: "1–2 tbsp" }
+  - { item: "brown sugar", qty: "220 g (1 cup)", part: "crumble" }
+  - { item: "cinnamon", qty: "1–2 tbsp", part: "crumble", note: "ground" }
   - { item: "butter", qty: "180 g, room temperature, diced" }
-  - { item: "ice cream or custard", qty: "to serve" }
+  - { item: "ice cream", qty: "to serve", or: "custard" }
 ---
 
 1. Preheat the oven to 200°C.

@@ -5,7 +5,7 @@ tags: ["sauce", "basics", "quick"]
 ingredients:
   - { item: "oil", qty: "5 tbsp" }
   - { item: "flour", qty: "2 tbsp" }
-  - { item: "minced garlic", qty: "to taste" }
+  - { item: "garlic", qty: "to taste", note: "minced" }
   - { item: "paprika", qty: "1 tbsp" }
 ---
 

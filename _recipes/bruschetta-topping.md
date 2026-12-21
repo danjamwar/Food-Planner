@@ -5,7 +5,7 @@ tags: ["vegetarian", "entree", "quick"]
 ingredients:
   - { item: "red onion", qty: "to taste, diced" }
   - { item: "spring onions", qty: "to taste" }
-  - { item: "mint or basil", qty: "to taste" }
+  - { item: "mint", qty: "to taste", or: "basil" }
   - { item: "cherry tomatoes", qty: "to taste" }
   - { item: "balsamic vinegar", qty: "to taste" }
   - { item: "lemon juice", qty: "to taste" }

@@ -11,15 +11,15 @@ ingredients:
   - { item: "cinnamon", qty: "½ tsp" }
   - { item: "paprika", qty: "½ tsp" }
   - { item: "salt and lemon juice", qty: "to taste" }
-  - { item: "hummus or tahini (sauce)", qty: "¼ cup" }
-  - { item: "lemon (sauce)", qty: "½, juiced" }
-  - { item: "dill (sauce)", qty: "¾–1 tsp" }
-  - { item: "garlic (sauce)", qty: "3 cloves" }
-  - { item: "water or almond milk (sauce)", qty: "to thin" }
-  - { item: "diced tomatoes (topping)", qty: "¼ cup" }
+  - { item: "hummus", qty: "¼ cup", part: "sauce", or: "tahini" }
+  - { item: "lemon", qty: "½, juiced", part: "sauce" }
+  - { item: "dill", qty: "¾–1 tsp", part: "sauce" }
+  - { item: "garlic", qty: "3 cloves", part: "sauce" }
+  - { item: "water", qty: "to thin", part: "sauce", or: "almond milk" }
+  - { item: "diced tomatoes", qty: "¼ cup", part: "topping" }
   - { item: "parsley", qty: "¼ cup" }
-  - { item: "lemon juice (topping)", qty: "2 tbsp" }
-  - { item: "chili garlic sauce (topping)", qty: "to taste" }
+  - { item: "lemon juice", qty: "2 tbsp", part: "topping" }
+  - { item: "chili garlic sauce", qty: "to taste", part: "topping" }
 ---
 
 1. Toss the drained chickpeas with the oil and spices, then place on a foil-lined baking sheet.

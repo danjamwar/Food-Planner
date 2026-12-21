@@ -3,7 +3,7 @@ title: "Cashew Cream"
 description: "A smooth, tangy dairy-free cream made from soaked cashews, lemon and nutritional yeast."
 tags: ["vegan", "dairy-free", "sauce"]
 ingredients:
-  - { item: "raw unsalted cashews", qty: "1 cup" }
+  - { item: "cashews", qty: "1 cup", note: "raw unsalted" }
   - { item: "water", qty: "⅓ cup" }
   - { item: "lemon juice", qty: "2 tbsp" }
   - { item: "nutritional yeast", qty: "2 tbsp" }

@@ -22,12 +22,19 @@ ingredients:
   - { item: beef mince, qty: 500 g }
   - { item: onion,      qty: "1, diced" }
   - { item: garlic,     qty: "2 cloves, crushed" }
+  - { item: feta,       qty: 100 g, or: goats cheese }
+  - { item: sugar,      qty: ½ cup, part: cheesecake, note: caster is best }
 ---
 
 1. Heat the oil in a pan and cook the onion and garlic until soft.
 2. Add the beef mince and cook until browned.
 ```
 
+- Each ingredient can also have (all optional):
+  - **`part`**: which part of the recipe it's for, e.g. `part: sauce`, `part: brownie`. If every part's ingredients sit together (and unlabelled ones come first), the recipe page shows them under headings; otherwise each part is shown as a small label.
+  - **`or`**: an alternative, shown as "feta *or goats cheese*".
+  - **`note`**: a short note shown under the name, e.g. `note: with skin`.
+  Keep these out of the name itself (no brackets), so the same ingredient always has the same name for matching and the shopping list.
 - The part between the `---` lines is the recipe's details. Below it is the method, written as a numbered list.
 - **`item`** is used for matching similar recipes, so keep names simple and consistent (always `garlic`, never `minced garlic`). Put amounts and prep in `qty`.
 - Put a value in quotes if it contains a comma, a colon or a `#`, e.g. `qty: "1, diced"`.

@@ -13,7 +13,7 @@ ingredients:
   - { item: "tomato paste", qty: "to taste" }
   - { item: "chargrilled capsicum", qty: "to taste" }
   - { item: "spinach", qty: "to taste" }
-  - { item: "passata or salsa", qty: "optional, to top" }
+  - { item: "passata", qty: "optional, to top", or: "salsa" }
   - { item: "cheese", qty: "to top" }
 ---
 

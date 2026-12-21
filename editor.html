@@ -93,10 +93,11 @@
 
           <fieldset>
             <legend>Ingredients *</legend>
-            <p class="hint">Use simple names (e.g. "garlic") and pick from the suggestions so matching works. Drag <strong>⋮⋮</strong> or use ▲▼ to reorder (or <kbd>Alt</kbd>+<kbd>↑</kbd>/<kbd>↓</kbd> while typing).</p>
+            <p class="hint">Use simple names (e.g. "garlic") and pick from the suggestions so matching works. Click <strong>⋯</strong> to say which <strong>part</strong> of the recipe it's for (e.g. sauce), an <strong>or</strong> alternative, or a <strong>note</strong>. Drag <strong>⋮⋮</strong> or use ▲▼ to reorder (or <kbd>Alt</kbd>+<kbd>↑</kbd>/<kbd>↓</kbd> while typing).</p>
             <div id="ingredient-rows"></div>
             <button type="button" id="add-row" class="btn btn-secondary">+ Add ingredient</button>
             <datalist id="known-ingredients"></datalist>
+            <datalist id="known-parts"></datalist>
           </fieldset>
 
           <label class="field">Method * <span class="hint">(one step per line)</span>
@@ -281,6 +282,7 @@
       const problems = recipes.filter((r) => r.error);
       $("list-problems").textContent = problems.length
         ? `${problems.length} file(s) couldn't be read: ${problems.map((p) => p.id).join(", ")}. Fix them in a text editor.` : "";
+      $("known-parts").innerHTML = knownPartsHtml(recipes.filter((r) => r.data).map((r) => r.data));
       $("known-ingredients").innerHTML = [...new Set(recipes.flatMap((r) => (r.data?.ingredients || []).map((i) => norm(i.item))))]
         .filter(Boolean).sort().map((i) => `<option value="${escapeHtml(i)}">`).join("");
       renderList();
@@ -325,18 +327,21 @@
     window.addEventListener("beforeunload", (e) => { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
 
     // ---------- Form ----------
-    function addRow(item = "", qty = "") {
+    function addRow(item = "", qty = "", extras = {}) {
+      const x = ingredientExtrasHtml(extras);
       const row = document.createElement("div");
       row.className = "ingredient-row sortable";
       row.innerHTML = `
         <span class="drag-handle" title="Drag to reorder" aria-hidden="true">⋮⋮</span>
         <input class="ing-item" list="known-ingredients" placeholder="Ingredient" value="${escapeHtml(item)}" />
         <input class="ing-qty" placeholder="Amount (e.g. 500 g)" value="${escapeHtml(qty)}" />
+        ${x.button}
         <span class="move-btns">
           <button type="button" class="move" data-move="-1" aria-label="Move up" title="Move up">▲</button>
           <button type="button" class="move" data-move="1" aria-label="Move down" title="Move down">▼</button>
         </span>
-        <button type="button" class="remove" aria-label="Remove ingredient">✕</button>`;
+        <button type="button" class="remove" aria-label="Remove ingredient">✕</button>
+        ${x.panel}`;
       row.querySelector(".remove").onclick = () => { row.remove(); if (!rows.children.length) addRow(); setDirty(true); };
       // Only start dragging from the handle, so text in the boxes can still be selected.
       const handle = row.querySelector(".drag-handle");
@@ -397,7 +402,7 @@
       else currentImage = d.image || "";
       pendingImage = null; $("image-file").value = "";
       rows.innerHTML = "";
-      (d.ingredients || []).forEach((i) => addRow(i.item, i.qty));
+      (d.ingredients || []).forEach((i) => addRow(i.item, i.qty, i));
       addRow();
       const extras = Object.keys(d.extra || {});
       $("extra-note").hidden = !extras.length;
@@ -503,7 +508,7 @@
     async function save() {
       if (!form.reportValidity()) return false;
       const ingredients = [...rows.querySelectorAll(".ingredient-row")]
-        .map((r) => ({ item: norm(r.querySelector(".ing-item").value), qty: r.querySelector(".ing-qty").value.trim() }))
+        .map(readIngredientRow)
         .filter((i) => i.item);
       const steps = field("steps").value.split("\n").map((s) => s.trim()).filter(Boolean);
       if (!ingredients.length || !steps.length) {
@@ -720,7 +725,7 @@
       if (!affected.length) { showTidyStatus(`Nothing to change: those recipes already use "${to}".`); return; }
       const names = fromNames.map((n) => index.get(n)?.name || n);
       $("confirm-title").textContent = fromSet.size === 1 ? "Rename ingredient?" : "Merge ingredients?";
-      $("confirm-text").innerHTML = `${names.map((n) => `<strong>${escapeHtml(n)}</strong>`).join(", ")} → <strong>${escapeHtml(to)}</strong><br>This updates ${affected.length} recipe${affected.length === 1 ? "" : "s"}:`;
+      $("confirm-text").innerHTML = `${names.map((n) => `<strong>${escapeHtml(n)}</strong>`).join(", ")} → <strong>${escapeHtml(to)}</strong><br>This updates ${affected.length} recipe${affected.length === 1 ? "" : "s"}. Extra describing words (e.g. "frozen") are kept as a note.`;
       $("confirm-list").innerHTML = affected.map((r) => `<li>${escapeHtml(r.data.title)}</li>`).join("");
       $("confirm-merge").hidden = false;
       $("confirm-no").onclick = () => { $("confirm-merge").hidden = true; };

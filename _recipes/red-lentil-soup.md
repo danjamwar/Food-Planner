@@ -14,7 +14,7 @@ ingredients:
   - { item: "oil", qty: "for frying" }
   - { item: "lemon juice", qty: "to serve" }
   - { item: "natural yoghurt", qty: "to serve" }
-  - { item: "fresh mint", qty: "to serve" }
+  - { item: "mint", qty: "to serve", note: "fresh" }
 ---
 
 1. Rinse and drain the lentils. Dice the onion and carrots.

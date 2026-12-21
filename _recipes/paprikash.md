@@ -9,7 +9,7 @@ ingredients:
   - { item: "tomato", qty: "to taste" }
   - { item: "sauerkraut", qty: "to taste" }
   - { item: "oil", qty: "for frying" }
-  - { item: "stock or water", qty: "to cover" }
+  - { item: "stock", qty: "to cover", or: "water" }
   - { item: "potatoes", qty: "to taste" }
   - { item: "onion", qty: "to taste" }
   - { item: "garlic", qty: "to taste" }

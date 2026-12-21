@@ -124,8 +124,10 @@ function buildShoppingList(recipes) {
       const name = i.item.trim();
       if (!name) return;
       const key = ingKey(name);
-      if (!items.has(key)) items.set(key, { key, name: name.toLowerCase(), staple: isStaple(name), uses: [] });
-      items.get(key).uses.push({ qty: i.qty.trim(), recipe: r.title });
+      if (!items.has(key)) items.set(key, { key, name: name.toLowerCase(), staple: isStaple(name), uses: [], alts: [] });
+      const it = items.get(key);
+      it.uses.push({ qty: i.qty.trim(), recipe: r.title, part: i.part || "" });
+      if (i.or && !it.alts.includes(i.or)) it.alts.push(i.or);
     });
   });
   const list = [...items.values()].map((it) => ({ ...it, total: combineQty(it.uses.map((u) => u.qty)) }))

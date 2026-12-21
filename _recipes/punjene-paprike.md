@@ -13,11 +13,11 @@ ingredients:
   - { item: "paprika", qty: "to taste" }
   - { item: "salt and pepper", qty: "to taste" }
   - { item: "oil", qty: "for frying" }
-  - { item: "tomatoes or potatoes", qty: "sliced, to top the capsicums" }
+  - { item: "tomatoes", qty: "sliced, to top the capsicums", or: "potatoes" }
   - { item: "tomato paste", qty: "2 x 500 g" }
-  - { item: "water (sauce)", qty: "3 cups, plus extra for the dish" }
+  - { item: "water", qty: "3 cups, plus extra for the dish", part: "sauce" }
   - { item: "parsley", qty: "to taste" }
-  - { item: "paprika paste (sauce)", qty: "2 batches" }
+  - { item: "paprika paste", qty: "2 batches", part: "sauce" }
 ---
 
 1. Make the sauce by mixing the sauce ingredients in a saucepan and bringing to the boil.

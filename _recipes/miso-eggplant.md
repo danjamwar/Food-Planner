@@ -3,7 +3,7 @@ title: "Miso Eggplant"
 description: "Roasted eggplant halves glazed with a sweet miso, mirin and sake sauce, topped with sesame and spring onion."
 tags: ["japanese", "vegetarian", "baked"]
 ingredients:
-  - { item: "eggplants", qty: "to taste" }
+  - { item: "eggplant", qty: "to taste" }
   - { item: "sesame oil", qty: "4 tbsp" }
   - { item: "miso", qty: "½ cup" }
   - { item: "mirin", qty: "4 tbsp" }
