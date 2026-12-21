@@ -3,7 +3,7 @@ title: "Curry Koftas"
 description: "Simple shallow-fried mince balls with peanut butter and curry powder. Can also be made into burgers."
 tags: ["mince", "curry", "quick"]
 ingredients:
-  - { item: "mince", qty: "500 g" }
+  - { item: "mince meat", qty: "500 g" }
   - { item: "peanut butter", qty: "½ cup" }
   - { item: "curry powder", qty: "2 tsp" }
   - { item: "egg", qty: "1" }

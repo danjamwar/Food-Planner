@@ -4,7 +4,7 @@ description: "Capsicums stuffed with beef or pork mince and rice, capped with to
 tags: ["mince", "capsicum", "baked", "croatian"]
 ingredients:
   - { item: "capsicum", qty: "6–10" }
-  - { item: "beef/pork mince", qty: "400 g" }
+  - { item: "beef mince", qty: "400 g", or: "pork mince" }
   - { item: "carrot", qty: "1–2, minced" }
   - { item: "onion", qty: "2–3, minced" }
   - { item: "egg", qty: "1" }

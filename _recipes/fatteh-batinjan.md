@@ -4,7 +4,7 @@ description: "Layers of toasted pita, spiced mince and roasted eggplant topped w
 tags: ["middle-eastern", "mince", "eggplant"]
 ingredients:
   - { item: "eggplant", qty: "1" }
-  - { item: "mince", qty: "250 g" }
+  - { item: "mince meat", qty: "250 g" }
   - { item: "tahini", qty: "1 tbsp" }
   - { item: "plain yoghurt", qty: "2 cups" }
   - { item: "onion", qty: "1" }

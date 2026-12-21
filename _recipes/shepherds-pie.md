@@ -3,7 +3,7 @@ title: "Shepherd's Pie"
 description: "Savoury mince and vegetables under parsley butter mash, topped with sliced apple and/or pear and baked."
 tags: ["mince", "baked", "dinner"]
 ingredients:
-  - { item: "mince", qty: "to taste" }
+  - { item: "mince meat", qty: "to taste" }
   - { item: "potatoes", qty: "to taste" }
   - { item: "frozen veg", qty: "to taste" }
   - { item: "onion", qty: "to taste" }
@@ -13,7 +13,7 @@ ingredients:
   - { item: "parsley", qty: "chopped, for the mash" }
   - { item: "tomato sauce", qty: "to taste" }
   - { item: "worcestershire sauce", qty: "to taste" }
-  - { item: "herbs and seasonings", qty: "to taste" }
+  - { item: "herbs", qty: "to taste", note: "and seasonings" }
   - { item: "stock", qty: "to taste" }
   - { item: "cornflour", qty: "if needed" }
 ---

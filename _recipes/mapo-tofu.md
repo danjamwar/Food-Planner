@@ -9,7 +9,7 @@ ingredients:
   - { item: "chili flakes", qty: "2–3 tbsp" }
   - { item: "ginger", qty: "3 tbsp" }
   - { item: "garlic", qty: "3 tbsp" }
-  - { item: "mince", qty: "250 g" }
+  - { item: "mince meat", qty: "250 g" }
   - { item: "chili bean sauce", qty: "1–2 tbsp" }
   - { item: "tofu", qty: "1 pack" }
   - { item: "cornflour", qty: "1½ tsp" }

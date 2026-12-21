@@ -4,7 +4,7 @@ description: "Easy rice cooker fried rice with vegetables, scrambled egg and bac
 tags: ["rice", "rice-cooker", "bacon"]
 ingredients:
   - { item: "rice", qty: "4 cups" }
-  - { item: "frozen vegetables", qty: "2 cups" }
+  - { item: "frozen veg", qty: "2 cups" }
   - { item: "water", qty: "4½ cups" }
   - { item: "vegeta", qty: "1 tbsp", or: "stock" }
   - { item: "garlic", qty: "2 tbsp, minced" }
