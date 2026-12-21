@@ -7,7 +7,7 @@ ingredients:
   - { item: "carrot", qty: "to taste, shredded" }
   - { item: "cabbage", qty: "to taste, shredded" }
   - { item: "mango", qty: "to taste, cubed" }
-  - { item: "cilantro", qty: "to taste" }
+  - { item: "coriander", qty: "to taste" }
   - { item: "fried noodles", qty: "to taste" }
   - { item: "chicken or prawns", qty: "to taste" }
   - { item: "herbs", qty: "to taste" }

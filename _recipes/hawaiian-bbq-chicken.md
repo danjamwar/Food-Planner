@@ -9,7 +9,7 @@ ingredients:
   - { item: "soy sauce", qty: "2 tsp" }
   - { item: "minced garlic", qty: "2–4 tbsp" }
   - { item: "zucchinis", qty: "2, sliced" }
-  - { item: "green onions", qty: "to garnish" }
+  - { item: "spring onions", qty: "to garnish" }
   - { item: "oil spray", qty: "for the foil" }
   - { item: "alfoil", qty: "4 pieces" }
 ---

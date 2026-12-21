@@ -10,7 +10,7 @@ ingredients:
   - { item: "sugar", qty: "2 tbsp" }
   - { item: "sake", qty: "2 tbsp" }
   - { item: "sesame seeds", qty: "to serve" }
-  - { item: "spring onion", qty: "finely chopped, to serve" }
+  - { item: "spring onions", qty: "finely chopped, to serve" }
 ---
 
 1. Cut the eggplants in half. Score in a diamond pattern and paint on the oil.

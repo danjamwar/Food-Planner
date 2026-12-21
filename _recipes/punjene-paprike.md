@@ -3,9 +3,9 @@ title: "Punjene Paprike (Stuffed Capsicums)"
 description: "Capsicums stuffed with beef or pork mince and rice, capped with tomato or potato and baked in a paprika tomato sauce. Uses a double batch of Paprika Paste."
 tags: ["mince", "capsicum", "baked", "croatian"]
 ingredients:
-  - { item: "capsicums", qty: "6–10" }
+  - { item: "capsicum", qty: "6–10" }
   - { item: "beef/pork mince", qty: "400 g" }
-  - { item: "carrots", qty: "1–2, minced" }
+  - { item: "carrot", qty: "1–2, minced" }
   - { item: "onion", qty: "2–3, minced" }
   - { item: "egg", qty: "1" }
   - { item: "rice", qty: "100 g (½ cup)" }

@@ -15,9 +15,9 @@ ingredients:
   - { item: "cornstarch", qty: "1½ tsp" }
   - { item: "water", qty: "¼ cup" }
   - { item: "sesame oil", qty: "¼ tsp" }
-  - { item: "broth", qty: "⅔ cup" }
+  - { item: "stock", qty: "⅔ cup" }
   - { item: "sugar", qty: "¼ tsp" }
-  - { item: "spring onion", qty: "1, finely chopped" }
+  - { item: "spring onions", qty: "1, finely chopped" }
   - { item: "rice, potato gems, lettuce cups or tacos", qty: "to serve" }
 ---
 

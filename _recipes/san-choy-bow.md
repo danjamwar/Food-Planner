@@ -4,7 +4,7 @@ description: "Savoury mince with shiitake mushrooms, ginger and garlic, served i
 tags: ["chinese", "mince", "lettuce-cups"]
 ingredients:
   - { item: "mince", qty: "500 g" }
-  - { item: "carrots", qty: "2" }
+  - { item: "carrot", qty: "2" }
   - { item: "spring onions", qty: "4" }
   - { item: "ginger", qty: "1 knob" }
   - { item: "shiitake mushrooms", qty: "4–6" }

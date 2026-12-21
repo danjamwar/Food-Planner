@@ -3,7 +3,7 @@ title: "Vegan Peanut Butter Cookies"
 description: "Easy egg-free peanut butter cookies pressed with a criss-cross pattern. May also add cinnamon if desired."
 tags: ["dessert", "cookies", "vegan", "baking"]
 ingredients:
-  - { item: "peanut (or nut) butter", qty: "1 cup" }
+  - { item: "peanut butter", qty: "1 cup" }
   - { item: "white sugar", qty: "1 cup, plus extra to sprinkle (optional)" }
   - { item: "plant milk", qty: "6 tbsp" }
   - { item: "vanilla", qty: "2 tsp" }

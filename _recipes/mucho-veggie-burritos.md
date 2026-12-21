@@ -4,7 +4,7 @@ description: "Charred fajita-spiced vegetables, guacamole and lime-coriander bro
 tags: ["mexican", "vegetarian", "wraps"]
 ingredients:
   - { item: "onion", qty: "1–2" }
-  - { item: "large capsicum", qty: "1" }
+  - { item: "capsicum", qty: "1" }
   - { item: "broccoli", qty: "1" }
   - { item: "zucchinis", qty: "1–2" }
   - { item: "lime", qty: "1" }

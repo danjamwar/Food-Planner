@@ -4,7 +4,7 @@ description: "Ansell-style baked zucchini slice with carrot, onion, bacon and ch
 tags: ["baked", "eggs", "lunch"]
 ingredients:
   - { item: "zucchini", qty: "375 g, grated" }
-  - { item: "carrots", qty: "1–2, grated" }
+  - { item: "carrot", qty: "1–2, grated" }
   - { item: "onion", qty: "1, finely chopped" }
   - { item: "bacon rashers (or crumbled veg sausage)", qty: "3, finely chopped" }
   - { item: "tasty cheese", qty: "1 cup, grated" }

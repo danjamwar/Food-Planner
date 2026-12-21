@@ -3,9 +3,9 @@ title: "Orange Braised Carrots and Parsnips"
 description: "Carrots and parsnips simmered then oven-braised with orange juice, zest, olive oil and thyme."
 tags: ["vegetarian", "side", "baked"]
 ingredients:
-  - { item: "carrots", qty: "250 g" }
+  - { item: "carrot", qty: "250 g" }
   - { item: "parsnips", qty: "250 g" }
-  - { item: "spring onion", qty: "1, chopped" }
+  - { item: "spring onions", qty: "1, chopped" }
   - { item: "orange zest", qty: "2 tsp" }
   - { item: "orange juice", qty: "⅔ cup" }
   - { item: "olive oil", qty: "¼ cup" }
