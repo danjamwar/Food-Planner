@@ -43,7 +43,8 @@ const TIDY = (() => {
   const DESCRIPTORS = new Set([
     "ground", "fresh", "dried", "dry", "raw", "chopped", "minced", "sliced", "diced", "grated",
     "frozen", "whole", "large", "small", "medium", "finely", "roughly", "toasted", "unsalted",
-    "salted", "crushed", "shredded", "peeled", "cooked", "canned", "tinned", "organic", "extra"
+    "salted", "crushed", "shredded", "peeled", "cooked", "canned", "tinned", "organic", "extra",
+    "uncooked", "thinly", "thickly", "leftover", "boneless", "skinless", "trimmed", "halved", "quartered"
   ]);
   const FILLER = new Set(["or", "and", "and/or", "of", "with", "a", "the"]);
 
@@ -56,8 +57,32 @@ const TIDY = (() => {
     return word;
   }
 
+  // The simplified words of a name (same rules as key(), but kept as separate words).
+  function words(name) {
+    return key(name, true);
+  }
+
+  // Cuts and forms of the same ingredient: "chicken" covers "chicken thighs", "salmon fillets",
+  // "beef mince", "chicken pieces on the bone", and the other way round.
+  // Anything else (soup, stock, sauce, cakes, vinegar…) is a different product.
+  const CUTS = new Set(["breast", "thigh", "wing", "drumstick", "fillet", "mince", "piece", "leg", "steak",
+    "chop", "cutlet", "tenderloin", "bone", "on", "the", "whole", "bbq", "roast", "rasher", "strip", "slice",
+    "chunk", "cube", "loin", "shoulder", "belly", "shank", "portion", "maryland", "tail", "meat"]);
+  const ANIMALS = new Set(["beef", "pork", "lamb", "chicken", "turkey", "veal", "kangaroo", "goat", "duck"]);
+  function sameFamily(a, b) {
+    const wa = words(a), wb = words(b);
+    if (!wa.length || !wb.length) return false;
+    const [small, big] = wa.length <= wb.length ? [wa, wb] : [wb, wa];
+    if (!small.every((w) => big.includes(w))) return false;
+    const extra = big.filter((w) => !small.includes(w));
+    if (!extra.length) return false;
+    if (extra.every((w) => CUTS.has(w))) return true;
+    // A recipe that just says "mince" or "steak" is covered by "beef mince", "lamb steak", etc.
+    return small.every((w) => CUTS.has(w)) && extra.every((w) => ANIMALS.has(w));
+  }
+
   // A simplified "comparison key" for a name. Names with the same key are probably the same.
-  function key(name) {
+  function key(name, asWords = false) {
     let s = String(name).toLowerCase()
       .replace(/\(.*?\)/g, " ")        // drop notes in brackets: "peanuts (with skin)"
       .replace(/[-_/,.]/g, " ")
@@ -70,6 +95,7 @@ const TIDY = (() => {
     if (core.length) words = core;
     s = words.join(" ");
     if (SYNONYMS[s]) s = SYNONYMS[s];
+    if (asWords) return s.split(" ").filter(Boolean);
     return s.replace(/ /g, ""); // "cous cous" = "couscous"
   }
 
@@ -153,7 +179,7 @@ const TIDY = (() => {
     return { ingredients: out, changed };
   }
 
-  return { key, findDuplicateGroups, renameInRecipe };
+  return { key, words, sameFamily, findDuplicateGroups, renameInRecipe };
 })();
 
 if (typeof module !== "undefined") module.exports = TIDY;

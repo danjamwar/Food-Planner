@@ -249,10 +249,17 @@ function allIngredients() {
 // Ingredients to pick from on the home page: one entry per key, basics left out.
 function ingredientChoices() {
   const byKey = new Map();
-  window.RECIPES.forEach((r) => matchKeys(r).forEach((name, k) => {
+  const add = (name, k) => {
     if (!byKey.has(k)) byKey.set(k, {});
     byKey.get(k)[name] = (byKey.get(k)[name] || 0) + 1;
-  }));
+  };
+  window.RECIPES.forEach((r) => {
+    matchKeys(r).forEach(add);
+    // Alternatives ("feta or goats cheese") can be picked too.
+    r.ingredients.forEach((i) => ingredientAlternatives(i).forEach((alt) => {
+      if (!isStaple(alt)) add(alt.toLowerCase(), ingKey(alt));
+    }));
+  });
   return [...byKey].map(([key, names]) => ({ key, name: Object.entries(names).sort((a, b) => b[1] - a[1])[0][0] }))
     .sort((a, b) => a.name.localeCompare(b.name));
 }
@@ -283,6 +290,40 @@ function recipesUsing(chosenKeys) {
     .sort((a, b) => b.shared.length - a.shared.length || b.score - a.score);
 }
 
+// ---------- What can I make? ----------
+// have: Set of ingredient keys you've ticked. Pantry basics always count as had.
+// An ingredient is covered if you have it or any of its "or" alternatives.
+// Optional ingredients never count as missing.
+// Returns recipes that use at least one ticked ingredient, fewest missing first.
+function whatCanIMake(have) {
+  // Names you've ticked (to compare cuts and forms: "chicken" covers "chicken thighs").
+  const haveNames = ingredientChoices().filter((c) => have.has(c.key)).map((c) => c.name);
+  const hasIt = (n) => isStaple(n) || have.has(ingKey(n)) ||
+    (typeof TIDY !== "undefined" && haveNames.some((h) => TIDY.sameFamily(h, n)));
+  const covers = (i) => [i.item, ...ingredientAlternatives(i)].some(hasIt);
+  return window.RECIPES.map((r) => {
+    const needed = [], missing = [], using = [], seen = new Set();
+    r.ingredients.forEach((i) => {
+      const name = i.item.trim();
+      if (!name || isStaple(name)) return;
+      const key = [name, ...ingredientAlternatives(i)].map(ingKey).sort().join("|");
+      if (seen.has(key)) return; // same ingredient listed for two parts
+      seen.add(key);
+      const got = covers(i);
+      if (got) using.push(name.toLowerCase());
+      if (isOptionalIngredient(i)) return;
+      needed.push(i);
+      if (!got) missing.push(i);
+    });
+    return { recipe: r, needed: needed.length, missing, using };
+  })
+    .filter((m) => m.using.length > 0)
+    .sort((a, b) => a.missing.length - b.missing.length || b.using.length - a.using.length || a.needed - b.needed);
+}
+
+// "coconut milk", "feta or goats cheese"
+const ingredientLabel = (i) => i.item.trim().toLowerCase() + (i.or ? ` or ${i.or}` : "");
+
 // "⏱ 30 min · 👥 Serves 4", leaving out whichever isn't filled in.
 function recipeMeta(r) {
   const parts = [];
@@ -299,6 +340,7 @@ function ingredientListHtml(r) {
     <li>
       <span class="ing-name">${escapeHtml(i.item)}${i.or ? ` <span class="ing-alt-text">or ${escapeHtml(i.or)}</span>` : ""}${
         showPart && i.part ? ` <span class="ing-part-tag">${escapeHtml(i.part)}</span>` : ""}${
+        i.optional === true && !/optional/i.test(i.qty) ? ` <span class="ing-opt-tag">optional</span>` : ""}${
         i.note ? `<span class="ing-note-text">${escapeHtml(i.note)}</span>` : ""}</span>
       <span class="qty">${escapeHtml(i.qty)}</span>
     </li>`;
@@ -343,6 +385,10 @@ function recipeCard(r, match) {
          <div class="chips">${match.shared
            .map((i) => `<span class="chip chip-shared">${escapeHtml(i)}</span>`)
            .join("")}</div>
+         ${match.missing && match.missing.length ? `
+         <span class="match-label missing-label">Missing</span>
+         <div class="chips">${match.missing.map((i) => `<span class="chip chip-missing">${escapeHtml(i)}</span>`).join("")}</div>` : ""}
+         ${match.action || ""}
        </div>`
     : "";
   const href = `recipe.html?id=${encodeURIComponent(r.id)}`;

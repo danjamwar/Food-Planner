@@ -10,11 +10,26 @@ const yamlString = (v) => JSON.stringify(String(v ?? "")); // a quoted YAML stri
 //   part: which part of the recipe it's for, e.g. "brownie", "sauce"
 //   or:   an alternative, e.g. "goats cheese"
 //   note: a short note, e.g. "with skin"
+//   optional: true when the recipe works without it
 const INGREDIENT_EXTRAS = ["part", "or", "note"];
+
+// Optional if ticked, or if the amount says so: "optional", "to serve", "to garnish".
+// ("to taste" is NOT optional: it's a flexible amount of something the recipe needs.)
+function isOptionalIngredient(i) {
+  if (i.optional === true) return true;
+  const q = String(i.qty || "").trim().toLowerCase();
+  return /\boptional\b/.test(q) || /^(to serve|to garnish|for serving|garnish)\b/.test(q);
+}
+
+// The alternatives in an "or", e.g. "basil, oregano or parsley" -> ["basil", "oregano", "parsley"].
+function ingredientAlternatives(i) {
+  return String(i.or || "").split(/,|\s+(?:and\/or|or)\s+/i).map((s) => s.trim()).filter(Boolean);
+}
 
 function ingredientLine(i) {
   const fields = [`item: ${yamlString(i.item)}`, `qty: ${yamlString(i.qty)}`];
   INGREDIENT_EXTRAS.forEach((k) => { if (String(i[k] ?? "").trim()) fields.push(`${k}: ${yamlString(String(i[k]).trim())}`); });
+  if (i.optional === true) fields.push("optional: true");
   return `  - { ${fields.join(", ")} }`;
 }
 
@@ -77,6 +92,7 @@ function cleanIngredient(i) {
     const v = Array.isArray(i[k]) ? i[k].join(", ") : String(i[k] ?? "").trim();
     if (v) out[k] = v;
   });
+  if (i.optional === true || /^(true|yes)$/i.test(String(i.optional ?? ""))) out.optional = true;
   return out;
 }
 
@@ -111,13 +127,14 @@ const COMMON_PARTS = ["base", "batter", "crumble", "dough", "dressing", "filling
 // The "⋯" button and the hidden Part / Or / Note boxes for one ingredient row.
 function ingredientExtrasHtml(i = {}) {
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  const has = INGREDIENT_EXTRAS.some((k) => String(i[k] ?? "").trim());
+  const has = INGREDIENT_EXTRAS.some((k) => String(i[k] ?? "").trim()) || i.optional === true;
   return {
     button: `<button type="button" class="more-btn${has ? " has-extras" : ""}" aria-expanded="${has}" title="Part of recipe, alternative, note">⋯</button>`,
     panel: `<div class="ing-extra"${has ? "" : " hidden"}>
         <label>Part <input class="ing-part" list="known-parts" placeholder="e.g. sauce, base" value="${esc(i.part)}" /></label>
         <label>Or <input class="ing-or" placeholder="alternative, e.g. goats cheese" value="${esc(i.or)}" /></label>
         <label>Note <input class="ing-note" placeholder="e.g. with skin" value="${esc(i.note)}" /></label>
+        <label class="opt-label"><input type="checkbox" class="ing-optional"${i.optional === true ? " checked" : ""} /> Optional</label>
       </div>`
   };
 }
@@ -130,6 +147,7 @@ function readIngredientRow(row) {
   if (part) out.part = part;
   if (alt) out.or = alt;
   if (note) out.note = note;
+  if (row.querySelector(".ing-optional")?.checked) out.optional = true;
   return out;
 }
 

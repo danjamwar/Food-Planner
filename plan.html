@@ -218,7 +218,7 @@
         <li class="${ticked ? "ticked" : ""}">
           <label>
             <input type="checkbox" ${inHave ? "data-have" : "data-tick"}="${escapeHtml(it.key)}" ${ticked ? "checked" : ""} />
-            <span class="shop-text"><span class="shop-name">${escapeHtml(it.name)}${alts}</span><span class="shop-detail">${detail}</span></span>
+            <span class="shop-text"><span class="shop-name">${escapeHtml(it.name)}${alts}${it.optional ? ` <span class="ing-opt-tag">optional</span>` : ""}</span><span class="shop-detail">${detail}</span></span>
           </label>
         </li>`;
     }

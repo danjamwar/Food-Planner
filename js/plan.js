@@ -126,11 +126,12 @@ function buildShoppingList(recipes) {
       const key = ingKey(name);
       if (!items.has(key)) items.set(key, { key, name: name.toLowerCase(), staple: isStaple(name), uses: [], alts: [] });
       const it = items.get(key);
-      it.uses.push({ qty: i.qty.trim(), recipe: r.title, part: i.part || "" });
+      it.uses.push({ qty: i.qty.trim(), recipe: r.title, part: i.part || "", optional: isOptionalIngredient(i) });
       if (i.or && !it.alts.includes(i.or)) it.alts.push(i.or);
     });
   });
-  const list = [...items.values()].map((it) => ({ ...it, total: combineQty(it.uses.map((u) => u.qty)) }))
+  const list = [...items.values()].map((it) => ({ ...it, total: combineQty(it.uses.map((u) => u.qty)),
+      optional: it.uses.every((u) => u.optional) }))
     .sort((a, b) => a.name.localeCompare(b.name));
   return { toBuy: list.filter((i) => !i.staple), basics: list.filter((i) => i.staple) };
 }

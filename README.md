@@ -34,6 +34,7 @@ ingredients:
   - **`part`**: which part of the recipe it's for, e.g. `part: sauce`, `part: brownie`. If every part's ingredients sit together (and unlabelled ones come first), the recipe page shows them under headings; otherwise each part is shown as a small label.
   - **`or`**: an alternative, shown as "feta *or goats cheese*".
   - **`note`**: a short note shown under the name, e.g. `note: with skin`.
+  - **`optional: true`**: the recipe works without it, so it never counts as missing in "What can I make?". Amounts of `optional`, `to serve` or `to garnish` are treated as optional automatically; `to taste` is not.
   Keep these out of the name itself (no brackets), so the same ingredient always has the same name for matching and the shopping list.
 - The part between the `---` lines is the recipe's details. Below it is the method, written as a numbered list.
 - **`item`** is used for matching similar recipes, so keep names simple and consistent (always `garlic`, never `minced garlic`). Put amounts and prep in `qty`.
@@ -44,6 +45,10 @@ ingredients:
 ## Meal plan and shopping list
 
 Click **＋ Plan** on recipes, then open **Meal plan** (`plan.html`). It shows your meals, suggests recipes that reuse what you're buying, and builds a combined shopping list with tick-off boxes (made for phones). **Send to your phone** gives a QR code and a link (`plan.html#plan=id1,id2`) that opens the same plan on another device. The plan and ticks are stored in the browser.
+
+## What can I make?
+
+The home page's **What can I make?** tab: tick what you have and recipes are grouped by how many ingredients are missing (Ready to cook / Missing 1 / Missing 2 / 3+), with the missing items named. Pantry basics (`staples`) count as had, an `or` alternative counts, optional ingredients never count, and cuts/forms count as the ingredient ("chicken" ⇄ "chicken thighs", "beef mince" ⇄ "mince", but not "chicken stock" or "rice cakes"). **＋ Plan & shop** adds the recipe to the meal plan and marks what you have as "already have", so the shopping list shows only what's missing. Ticks are remembered in the browser.
 
 ## How matching works
 

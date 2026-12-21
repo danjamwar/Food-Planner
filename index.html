@@ -31,7 +31,7 @@
 
     <div class="tabs" role="tablist">
       <button class="tab active" data-panel="browse" role="tab">Browse recipes</button>
-      <button class="tab" data-panel="pantry" role="tab">Search by ingredients</button>
+      <button class="tab" data-panel="pantry" role="tab">What can I make?</button>
     </div>
 
     <!-- Browse -->
@@ -42,13 +42,17 @@
 
     <!-- Pantry -->
     <section id="pantry" class="panel" hidden>
-      <p>Select the ingredients you have. Basics like salt, oil and water are assumed.</p>
-      <div id="ingredient-picker" class="chips"></div>
+      <p>Tick what you have, like the protein and anything in the fridge or pantry. Recipes are sorted by how little is missing.
+        <span class="hint">Basics like salt, oil and water are assumed, and optional extras ("to serve", "optional") never count as missing.</span></p>
+      <div class="picker-tools">
+        <input id="picker-search" class="search" type="search" placeholder="Find an ingredient… (e.g. chicken)" />
+      </div>
+      <div id="ingredient-picker" class="chips picker"></div>
       <div class="picker-actions">
         <span id="picked-count">0 selected</span>
         <button id="clear" class="link-btn">Clear all</button>
       </div>
-      <div id="pantry-results" class="grid"></div>
+      <div id="pantry-results"></div>
     </section>
   </main>
 
@@ -87,52 +91,98 @@
     search.addEventListener("input", renderBrowse);
     renderBrowse();
 
-    // Pantry picker
+    // ---------- What can I make? ----------
     const picker = document.getElementById("ingredient-picker");
     const results = document.getElementById("pantry-results");
     const count = document.getElementById("picked-count");
-    const selected = new Set();
+    const pickerSearch = document.getElementById("picker-search");
+    const PICKS_KEY = "foodPlanner.pantryPicks";
+    const selected = new Set((() => { try { return JSON.parse(localStorage.getItem(PICKS_KEY)) || []; } catch { return []; } })());
+    const savePicks = () => { try { localStorage.setItem(PICKS_KEY, JSON.stringify([...selected])); } catch {} };
+    const shownGroups = new Set(); // "Missing 3 or more" groups the user expanded
 
     function renderPicker() {
-      picker.innerHTML = ingredientChoices()
-        .map((i) => `<button class="chip${selected.has(i.key) ? " selected" : ""}" data-item="${escapeHtml(i.key)}">${escapeHtml(i.name)}</button>`)
-        .join("");
+      const q = pickerSearch.value.trim().toLowerCase();
+      const choices = ingredientChoices();
+      const known = new Set(choices.map((c) => c.key));
+      [...selected].forEach((k) => { if (!known.has(k)) selected.delete(k); });
+      // Ticked ones first, then the rest A–Z.
+      const list = [...choices.filter((c) => selected.has(c.key)), ...choices.filter((c) => !selected.has(c.key))]
+        .filter((c) => !q || selected.has(c.key) || c.name.includes(q));
+      picker.innerHTML = list.map((i) => `<button class="chip${selected.has(i.key) ? " selected" : ""}" data-item="${escapeHtml(i.key)}">${escapeHtml(i.name)}</button>`).join("")
+        || `<span class="hint">No ingredients match "${escapeHtml(q)}".</span>`;
     }
-    renderPicker();
+    pickerSearch.addEventListener("input", renderPicker);
 
     picker.addEventListener("click", (e) => {
       const btn = e.target.closest("button.chip");
       if (!btn) return;
       const item = btn.dataset.item;
       selected.has(item) ? selected.delete(item) : selected.add(item);
+      savePicks();
       btn.classList.toggle("selected");
       renderPantry();
     });
 
     document.getElementById("clear").addEventListener("click", () => {
-      selected.clear();
-      picker.querySelectorAll(".selected").forEach((b) => b.classList.remove("selected"));
-      renderPantry();
+      selected.clear(); savePicks(); renderPicker(); renderPantry();
     });
+
+    function resultCard(m) {
+      const ready = m.missing.length === 0;
+      const label = ready ? `✓ Ready to cook, using ${m.using.length} of yours` : `Uses ${m.using.length} of yours`;
+      const action = `<button type="button" class="btn btn-small match-action" data-plan-missing="${escapeHtml(m.recipe.id)}">
+        ${ready ? "＋ Add to plan" : `＋ Plan &amp; shop for ${m.missing.length} missing`}</button>`;
+      return recipeCard(m.recipe, { label, shared: m.using, missing: m.missing.map(ingredientLabel), action });
+    }
 
     function renderPantry() {
       count.textContent = `${selected.size} selected`;
       if (!selected.size) {
-        results.innerHTML = `<p class="empty">Pick some ingredients to see matching recipes.</p>`;
+        results.innerHTML = `<p class="empty">Tick some ingredients to see what you can make.</p>`;
         return;
       }
-      const matches = recipesUsing([...selected]);
-      results.innerHTML = matches.length
-        ? matches
-            .map((m) =>
-              recipeCard(m.recipe, {
-                shared: m.shared,
-                label: `Uses ${m.shared.length} of your ingredients (${m.shared.length} of ${m.needed} needed)`
-              })
-            )
-            .join("")
-        : `<p class="empty">No recipes use those ingredients yet.</p>`;
+      const matches = whatCanIMake(selected);
+      if (!matches.length) { results.innerHTML = `<p class="empty">No recipes use those ingredients yet.</p>`; return; }
+      const groups = [
+        { id: "0", title: "Ready to cook", list: matches.filter((m) => m.missing.length === 0) },
+        { id: "1", title: "Missing 1 ingredient", list: matches.filter((m) => m.missing.length === 1) },
+        { id: "2", title: "Missing 2 ingredients", list: matches.filter((m) => m.missing.length === 2) },
+        { id: "3", title: "Missing 3 or more", list: matches.filter((m) => m.missing.length >= 3), collapsible: true }
+      ].filter((g) => g.list.length);
+      results.innerHTML = groups.map((g) => {
+        const limit = g.collapsible && !shownGroups.has(g.id) ? 6 : Infinity;
+        return `
+          <h2 class="result-head result-${g.id}">${g.title} <span class="count-pill">${g.list.length}</span></h2>
+          <div class="grid">${g.list.slice(0, limit).map(resultCard).join("")}</div>
+          ${g.list.length > limit ? `<button type="button" class="link-btn show-more" data-show="${g.id}">Show ${g.list.length - limit} more</button>` : ""}`;
+      }).join("");
     }
+
+    results.addEventListener("click", (e) => {
+      const more = e.target.closest("[data-show]");
+      if (more) { shownGroups.add(more.dataset.show); renderPantry(); return; }
+      const btn = e.target.closest("[data-plan-missing]");
+      if (!btn) return;
+      e.preventDefault(); e.stopPropagation();
+      const r = getRecipe(btn.dataset.planMissing);
+      // Add to the plan, and mark what you already have so the shopping list only shows what's missing.
+      const have = loadHave();
+      r.ingredients.forEach((i) => {
+        if ([i.item, ...ingredientAlternatives(i)].some((n) => selected.has(ingKey(n)))) have.add(ingKey(i.item));
+      });
+      saveHave(have);
+      if (!inPlan(r.id)) savePlan([...loadPlan(), r.id]);
+      const missing = whatCanIMake(selected).find((m) => m.recipe.id === r.id)?.missing.length || 0;
+      showToast(missing
+        ? `Added ${r.title} to your meal plan. ${missing} missing item${missing === 1 ? " is" : "s are"} on your shopping list.`
+        : `Added ${r.title} to your meal plan.`);
+      btn.textContent = "✓ In your plan";
+      btn.disabled = true;
+    });
+
+    if (location.hash === "#pantry") document.querySelector('.tab[data-panel="pantry"]').click();
+    renderPicker();
     renderPantry();
 
     // Redraw after "Check for updates"
