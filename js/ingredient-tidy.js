@@ -29,7 +29,10 @@ const TIDY = (() => {
     "minced lamb": "lamb mince",
     "heavy cream": "thickened cream",
     "double cream": "thickened cream",
-    "stock": "broth"
+    "stock": "broth",
+    "mince meat": "mince",
+    "minced meat": "mince",
+    "meat mince": "mince"
   };
 
   // Spelling variants of single words.

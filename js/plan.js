@@ -124,15 +124,27 @@ function buildShoppingList(recipes) {
       const name = i.item.trim();
       if (!name) return;
       const key = ingKey(name);
-      if (!items.has(key)) items.set(key, { key, name: name.toLowerCase(), staple: isStaple(name), uses: [], alts: [] });
+      // Basics, equipment and lists made only of basics ("salt and pepper") go in "check you have these".
+      const basic = isStaple(name) || isEquipment(name) || (listParts(name).length > 0 && listParts(name).every(isStaple));
+      if (!items.has(key)) items.set(key, { key, name: name.toLowerCase(), staple: basic, uses: [], alts: [] });
       const it = items.get(key);
-      it.uses.push({ qty: i.qty.trim(), recipe: r.title, part: i.part || "", optional: isOptionalIngredient(i) });
+      it.uses.push({ qty: i.qty.trim(), recipe: r.title, part: i.part || "", optional: isOptionalIngredient(i),
+        alts: ingredientAlternatives(i) });
       if (i.or && !it.alts.includes(i.or)) it.alts.push(i.or);
     });
   });
   const list = [...items.values()].map((it) => ({ ...it, total: combineQty(it.uses.map((u) => u.qty)),
       optional: it.uses.every((u) => u.optional) }))
     .sort((a, b) => a.name.localeCompare(b.name));
+  // When an item's alternative is also on the list (or is a basic), say so: buying one may cover both.
+  const sameThing = (a, b) => ingKey(a) === ingKey(b) || (typeof TIDY !== "undefined" && TIDY.sameFamily(a, b));
+  list.forEach((it) => {
+    it.altHints = [];
+    it.uses.forEach((u) => u.alts.forEach((alt) => {
+      const other = list.find((o) => o !== it && sameThing(o.name, alt));
+      if (other || isStaple(alt)) it.altHints.push({ alt, recipe: u.recipe, otherKey: other ? other.key : null, staple: !other });
+    }));
+  });
   return { toBuy: list.filter((i) => !i.staple), basics: list.filter((i) => i.staple) };
 }
 

@@ -50,6 +50,14 @@ Click **＋ Plan** on recipes, then open **Meal plan** (`plan.html`). It shows y
 
 The home page's **What can I make?** tab: tick what you have and recipes are grouped by how many ingredients are missing (Ready to cook / Missing 1 / Missing 2 / 3+), with the missing items named. Pantry basics (`staples`) count as had, an `or` alternative counts, optional ingredients never count, and cuts/forms count as the ingredient ("chicken" ⇄ "chicken thighs", "beef mince" ⇄ "mince", but not "chicken stock" or "rice cakes"). **＋ Plan & shop** adds the recipe to the meal plan and marks what you have as "already have", so the shopping list shows only what's missing. Ticks are remembered in the browser.
 
+- **Grouped by type:** chips are grouped into Protein, Veg & fruit, Dairy & eggs, Carbs & bread, Sauces & condiments, Spices & herbs, Baking & sweet, Other and Equipment, most-used first (`js/ingredient-types.js` guesses the type from the name). Corrections live in `_data/ingredient_types.yml` (`name: Type`), which the offline editor's Ingredients tab writes for you.
+- **🏠 My pantry:** things you nearly always have; always counted (saved per device).
+- **★ Must include:** click ☆ next to a ticked ingredient to only see recipes with it.
+- **Equipment** (toothpicks, alfoil, skewers, baking paper…) is its own type: it never counts as missing and goes in "Basics & equipment" on the shopping list.
+- **Combined items** like "salt, pepper and cayenne" count as had when you have every part; only the missing parts are named.
+- On phones each section shows 6 chips, and a floating "See N recipes ↓" button jumps to the results.
+- On the meal plan's shopping list, an `or` alternative is shown per recipe, with a 💡 tip when the alternative is already on the list or is a pantry basic.
+
 ## How matching works
 
 - Ingredient names are compared by a simplified key, so plurals, spelling variants, synonyms and words like "ground"/"fresh" don't stop a match (`js/ingredient-tidy.js`).
@@ -107,6 +115,7 @@ js/github.js   Saving straight to GitHub (token, one-commit upload)
 js/recipe-file.js  Reading/writing recipe files and resizing photos (site + editor)
 js/ingredient-tidy.js  Ingredient name keys (matching), duplicate suggestions + renaming (editor)
 js/plan.js     Meal plan storage, plan buttons, shopping list
+js/ingredient-types.js  Ingredient sections for "What can I make?" (+ _data/ingredient_types.yml corrections)
 js/vendor/qrcode.js  QR codes for "Send to your phone" (MIT)
 js/vendor/     js-yaml (reads recipe files in the offline editor)
 ```

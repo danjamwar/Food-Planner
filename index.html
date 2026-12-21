@@ -42,17 +42,22 @@
 
     <!-- Pantry -->
     <section id="pantry" class="panel" hidden>
-      <p>Tick what you have, like the protein and anything in the fridge or pantry. Recipes are sorted by how little is missing.
+      <p>Tick what you have, like the protein and what's in the fridge. Recipes are sorted by how little is missing.
         <span class="hint">Basics like salt, oil and water are assumed, and optional extras ("to serve", "optional") never count as missing.</span></p>
+
+      <div class="mode-switch" role="tablist">
+        <button type="button" class="mode active" data-mode="today" role="tab">What I have today <span id="today-count" class="count-pill"></span></button>
+        <button type="button" class="mode" data-mode="pantry" role="tab">🏠 My pantry <span id="pantry-count" class="count-pill"></span></button>
+      </div>
+      <p id="mode-hint" class="mode-hint"></p>
+
       <div class="picker-tools">
         <input id="picker-search" class="search" type="search" placeholder="Find an ingredient… (e.g. chicken)" />
       </div>
-      <div id="ingredient-picker" class="chips picker"></div>
-      <div class="picker-actions">
-        <span id="picked-count">0 selected</span>
-        <button id="clear" class="link-btn">Clear all</button>
-      </div>
+      <div id="ingredient-picker" class="picker-sections"></div>
+      <div id="ticks-bar" class="ticks-bar"></div>
       <div id="pantry-results"></div>
+      <button type="button" id="jump-results" class="jump-results" hidden></button>
     </section>
   </main>
 
@@ -61,6 +66,7 @@
   <script src="js/recipes.js?v={{ site.time | date: "%s" }}"></script>
   <script src="js/recipe-file.js?v={{ site.time | date: "%s" }}"></script>
   <script src="js/ingredient-tidy.js?v={{ site.time | date: "%s" }}"></script>
+  <script src="js/ingredient-types.js?v={{ site.time | date: "%s" }}"></script>
   <script src="js/app.js?v={{ site.time | date: "%s" }}"></script>
   <script src="js/plan.js?v={{ site.time | date: "%s" }}"></script>
   <script>
@@ -94,63 +100,159 @@
     // ---------- What can I make? ----------
     const picker = document.getElementById("ingredient-picker");
     const results = document.getElementById("pantry-results");
-    const count = document.getElementById("picked-count");
     const pickerSearch = document.getElementById("picker-search");
-    const PICKS_KEY = "foodPlanner.pantryPicks";
-    const selected = new Set((() => { try { return JSON.parse(localStorage.getItem(PICKS_KEY)) || []; } catch { return []; } })());
-    const savePicks = () => { try { localStorage.setItem(PICKS_KEY, JSON.stringify([...selected])); } catch {} };
-    const shownGroups = new Set(); // "Missing 3 or more" groups the user expanded
+    const ticksBar = document.getElementById("ticks-bar");
+    const store = (key) => ({
+      load: () => { try { return new Set(JSON.parse(localStorage.getItem(key)) || []); } catch { return new Set(); } },
+      save: (set) => { try { localStorage.setItem(key, JSON.stringify([...set])); } catch {} }
+    });
+    const todayStore = store("foodPlanner.pantryPicks"), pantryStore = store("foodPlanner.myPantry"), mustStore = store("foodPlanner.mustInclude");
+    const today = todayStore.load(), pantry = pantryStore.load(), must = mustStore.load();
+    const saveAll = () => { todayStore.save(today); pantryStore.save(pantry); mustStore.save(must); };
+    let mode = "today";
+    const expanded = new Set();     // picker sections showing all chips
+    const shownGroups = new Set();  // result groups showing all cards
+    const isPhone = () => window.matchMedia("(max-width: 720px)").matches;
+    const perSection = () => (isPhone() ? 6 : 12);
+
+    function setMode(m) {
+      mode = m;
+      document.querySelectorAll(".mode-switch .mode").forEach((b) => b.classList.toggle("active", b.dataset.mode === m));
+      document.getElementById("mode-hint").innerHTML = m === "today"
+        ? `Tick what you have right now. Items in <strong>🏠 My pantry</strong> are counted automatically.`
+        : `Tick things you <strong>nearly always have</strong> (sauces, spices, rice, flour…). They're counted every time, so each day you only tick what's different. Saved on this device.`;
+      renderPicker(); renderTicksBar();
+    }
+    document.querySelector(".mode-switch").addEventListener("click", (e) => {
+      const b = e.target.closest(".mode"); if (b) setMode(b.dataset.mode);
+    });
+
+    function chipHtml(c) {
+      const inPantry = pantry.has(c.key), inToday = today.has(c.key);
+      const on = mode === "pantry" ? inPantry : inToday;
+      const cls = ["chip", on ? "selected" : "", mode === "today" && inPantry ? "in-pantry" : "", mode === "pantry" && inPantry ? "pantry-on" : ""].join(" ");
+      const title = mode === "today" && inPantry ? ' title="In your pantry, so it\'s always counted"' : "";
+      return `<button class="${cls}" data-item="${escapeHtml(c.key)}"${title}>${mode === "today" && inPantry ? "🏠 " : ""}${escapeHtml(c.name)}</button>`;
+    }
 
     function renderPicker() {
       const q = pickerSearch.value.trim().toLowerCase();
       const choices = ingredientChoices();
       const known = new Set(choices.map((c) => c.key));
-      [...selected].forEach((k) => { if (!known.has(k)) selected.delete(k); });
-      // Ticked ones first, then the rest A–Z.
-      const list = [...choices.filter((c) => selected.has(c.key)), ...choices.filter((c) => !selected.has(c.key))]
-        .filter((c) => !q || selected.has(c.key) || c.name.includes(q));
-      picker.innerHTML = list.map((i) => `<button class="chip${selected.has(i.key) ? " selected" : ""}" data-item="${escapeHtml(i.key)}">${escapeHtml(i.name)}</button>`).join("")
-        || `<span class="hint">No ingredients match "${escapeHtml(q)}".</span>`;
+      [today, pantry, must].forEach((set) => [...set].forEach((k) => { if (!known.has(k)) set.delete(k); }));
+      const isPicked = (c) => (mode === "pantry" ? pantry.has(c.key) : today.has(c.key) || pantry.has(c.key));
+      const sections = ING_TYPES.TYPES.map((type) => {
+        let list = choices.filter((c) => ING_TYPES.typeOf(c.name) === type)
+          .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+        if (q) list = list.filter((c) => c.name.includes(q));
+        const picked = list.filter(isPicked), rest = list.filter((c) => !isPicked(c));
+        const showAll = q || expanded.has(type);
+        const visible = [...picked, ...(showAll ? rest : rest.slice(0, Math.max(0, perSection() - picked.length)))];
+        return { type, total: list.length, visible, hidden: list.length - visible.length, pickedCount: picked.length };
+      }).filter((s) => s.total);
+      picker.innerHTML = sections.map((s) => `
+        <div class="pick-section">
+          <h3>${escapeHtml(s.type)} ${s.pickedCount ? `<span class="count-pill picked">${s.pickedCount} ticked</span>` : ""}</h3>
+          <div class="chips">${s.visible.map(chipHtml).join("")}
+            ${s.hidden ? `<button type="button" class="link-btn more-chips" data-expand="${escapeHtml(s.type)}">+ ${s.hidden} more</button>` : ""}
+            ${!q && expanded.has(s.type) && s.total > perSection() ? `<button type="button" class="link-btn more-chips" data-collapse="${escapeHtml(s.type)}">Show fewer</button>` : ""}
+          </div>
+        </div>`).join("") || `<p class="hint">No ingredients match "${escapeHtml(q)}".</p>`;
+      document.getElementById("today-count").textContent = today.size || "";
+      document.getElementById("pantry-count").textContent = pantry.size || "";
     }
     pickerSearch.addEventListener("input", renderPicker);
 
     picker.addEventListener("click", (e) => {
+      const ex = e.target.closest("[data-expand]"), col = e.target.closest("[data-collapse]");
+      if (ex) { expanded.add(ex.dataset.expand); renderPicker(); return; }
+      if (col) { expanded.delete(col.dataset.collapse); renderPicker(); return; }
       const btn = e.target.closest("button.chip");
       if (!btn) return;
-      const item = btn.dataset.item;
-      selected.has(item) ? selected.delete(item) : selected.add(item);
-      savePicks();
-      btn.classList.toggle("selected");
-      renderPantry();
+      const k = btn.dataset.item;
+      if (mode === "pantry") {
+        pantry.has(k) ? pantry.delete(k) : (pantry.add(k), today.delete(k), must.delete(k));
+      } else {
+        if (pantry.has(k)) { showToast("That's in your pantry, so it's already counted. Switch to 🏠 My pantry to change it."); return; }
+        today.has(k) ? (today.delete(k), must.delete(k)) : today.add(k);
+      }
+      saveAll(); renderPicker(); renderTicksBar(); renderPantry();
     });
 
-    document.getElementById("clear").addEventListener("click", () => {
-      selected.clear(); savePicks(); renderPicker(); renderPantry();
+    // Today's ticks, each with a ☆ to make it "must include"
+    function renderTicksBar() {
+      const names = new Map(ingredientChoices().map((c) => [c.key, c.name]));
+      if (mode === "pantry") {
+        ticksBar.innerHTML = pantry.size
+          ? `<span class="hint">${pantry.size} item${pantry.size === 1 ? "" : "s"} in your pantry.</span> <button type="button" class="link-btn danger" id="clear-pantry">Clear pantry</button>`
+          : `<span class="hint">Your pantry is empty. Tick things you nearly always have.</span>`;
+        return;
+      }
+      if (!today.size) { ticksBar.innerHTML = ""; return; }
+      ticksBar.innerHTML = `
+        <span class="ticks-label">Ticked today:</span>
+        ${[...today].map((k) => `<span class="tick-pill${must.has(k) ? " must" : ""}">
+            <button type="button" class="must-btn" data-must="${escapeHtml(k)}" title="${must.has(k) ? "Must include (click to undo)" : "Only show recipes with this"}">${must.has(k) ? "★" : "☆"}</button>
+            ${escapeHtml(names.get(k) || k)}
+            <button type="button" class="untick" data-untick="${escapeHtml(k)}" aria-label="Untick">×</button></span>`).join("")}
+        <button type="button" class="link-btn" id="clear-today">Clear</button>
+        <span class="hint must-hint">☆ = must include</span>`;
+    }
+    let pantryClearArmed = false;
+    ticksBar.addEventListener("click", (e) => {
+      const m = e.target.closest("[data-must]"), u = e.target.closest("[data-untick]");
+      if (m) { must.has(m.dataset.must) ? must.delete(m.dataset.must) : must.add(m.dataset.must); }
+      else if (u) { today.delete(u.dataset.untick); must.delete(u.dataset.untick); }
+      else if (e.target.id === "clear-today") { today.clear(); must.clear(); }
+      else if (e.target.id === "clear-pantry") {
+        if (!pantryClearArmed) { pantryClearArmed = true; e.target.textContent = "Click again to clear your pantry"; return; }
+        pantryClearArmed = false; pantry.clear();
+      } else return;
+      saveAll(); renderPicker(); renderTicksBar(); renderPantry();
     });
 
     function resultCard(m) {
       const ready = m.missing.length === 0;
-      const label = ready ? `✓ Ready to cook, using ${m.using.length} of yours` : `Uses ${m.using.length} of yours`;
-      const action = `<button type="button" class="btn btn-small match-action" data-plan-missing="${escapeHtml(m.recipe.id)}">
-        ${ready ? "＋ Add to plan" : `＋ Plan &amp; shop for ${m.missing.length} missing`}</button>`;
-      return recipeCard(m.recipe, { label, shared: m.using, missing: m.missing.map(ingredientLabel), action });
+      const label = ready ? `✓ Ready to cook` : `Uses ${m.using.length} of yours`;
+      const action = `<button type="button" class="btn btn-small match-action" data-plan-missing="${escapeHtml(m.recipe.id)}"${inPlan(m.recipe.id) ? " disabled" : ""}>
+        ${inPlan(m.recipe.id) ? "✓ In your plan" : ready ? "＋ Add to plan" : `＋ Plan &amp; shop for ${m.missing.length} missing`}</button>`;
+      return recipeCard(m.recipe, { label, shared: m.usingToday, pantry: m.usingPantry, missing: m.missing.map(ingredientLabel), action });
     }
 
+    function currentMatches() { return whatCanIMake(today, { pantry, must }); }
+
+    // Floating "See N recipes ↓" button while the results are off screen (mainly for phones).
+    const jump = document.getElementById("jump-results");
+    let resultsVisible = false, matchCount = 0;
+    function updateJump() {
+      const pantryTab = !document.getElementById("pantry").hidden;
+      jump.hidden = !pantryTab || resultsVisible || matchCount === 0;
+      jump.textContent = `See ${matchCount} recipe${matchCount === 1 ? "" : "s"} ↓`;
+    }
+    new IntersectionObserver((entries) => { resultsVisible = entries[0].isIntersecting; updateJump(); }, { rootMargin: "0px 0px -15% 0px" })
+      .observe(results);
+    jump.addEventListener("click", () => results.scrollIntoView({ behavior: "smooth", block: "start" }));
+    document.querySelectorAll(".tab").forEach((t) => t.addEventListener("click", () => setTimeout(updateJump, 0)));
+
     function renderPantry() {
-      count.textContent = `${selected.size} selected`;
-      if (!selected.size) {
+      if (!today.size && !pantry.size) {
         results.innerHTML = `<p class="empty">Tick some ingredients to see what you can make.</p>`;
+        matchCount = 0; updateJump();
         return;
       }
-      const matches = whatCanIMake(selected);
-      if (!matches.length) { results.innerHTML = `<p class="empty">No recipes use those ingredients yet.</p>`; return; }
+      const matches = currentMatches();
+      matchCount = matches.length; updateJump();
+      const names = new Map(ingredientChoices().map((c) => [c.key, c.name]));
+      const mustNote = must.size ? `<p class="must-note">★ Only recipes with <strong>${[...must].map((k) => escapeHtml(names.get(k) || k)).join("</strong> and <strong>")}</strong>.</p>` : "";
+      const pantryOnly = !today.size ? `<p class="must-note">Showing what you can make from your pantry alone. Tick what you have today to narrow it down.</p>` : "";
+      if (!matches.length) { results.innerHTML = mustNote + pantryOnly + `<p class="empty">No recipes match. Try removing a ★ or ticking more.</p>`; return; }
       const groups = [
         { id: "0", title: "Ready to cook", list: matches.filter((m) => m.missing.length === 0) },
         { id: "1", title: "Missing 1 ingredient", list: matches.filter((m) => m.missing.length === 1) },
         { id: "2", title: "Missing 2 ingredients", list: matches.filter((m) => m.missing.length === 2) },
         { id: "3", title: "Missing 3 or more", list: matches.filter((m) => m.missing.length >= 3), collapsible: true }
       ].filter((g) => g.list.length);
-      results.innerHTML = groups.map((g) => {
+      results.innerHTML = mustNote + pantryOnly + groups.map((g) => {
         const limit = g.collapsible && !shownGroups.has(g.id) ? 6 : Infinity;
         return `
           <h2 class="result-head result-${g.id}">${g.title} <span class="count-pill">${g.list.length}</span></h2>
@@ -165,28 +267,26 @@
       const btn = e.target.closest("[data-plan-missing]");
       if (!btn) return;
       e.preventDefault(); e.stopPropagation();
-      const r = getRecipe(btn.dataset.planMissing);
-      // Add to the plan, and mark what you already have so the shopping list only shows what's missing.
+      const m = currentMatches().find((x) => x.recipe.id === btn.dataset.planMissing);
+      if (!m) return;
+      // Add to the plan, and mark what you have so the shopping list only shows what's missing.
       const have = loadHave();
-      r.ingredients.forEach((i) => {
-        if ([i.item, ...ingredientAlternatives(i)].some((n) => selected.has(ingKey(n)))) have.add(ingKey(i.item));
-      });
+      const usingSet = new Set(m.using);
+      m.recipe.ingredients.forEach((i) => { if (usingSet.has(i.item.trim().toLowerCase())) have.add(ingKey(i.item)); });
       saveHave(have);
-      if (!inPlan(r.id)) savePlan([...loadPlan(), r.id]);
-      const missing = whatCanIMake(selected).find((m) => m.recipe.id === r.id)?.missing.length || 0;
-      showToast(missing
-        ? `Added ${r.title} to your meal plan. ${missing} missing item${missing === 1 ? " is" : "s are"} on your shopping list.`
-        : `Added ${r.title} to your meal plan.`);
-      btn.textContent = "✓ In your plan";
-      btn.disabled = true;
+      if (!inPlan(m.recipe.id)) savePlan([...loadPlan(), m.recipe.id]);
+      const n = m.missing.length;
+      showToast(n ? `Added ${m.recipe.title} to your meal plan. ${n} missing item${n === 1 ? " is" : "s are"} on your shopping list.`
+                  : `Added ${m.recipe.title} to your meal plan.`);
+      btn.textContent = "✓ In your plan"; btn.disabled = true;
     });
 
+    setMode("today");
     if (location.hash === "#pantry") document.querySelector('.tab[data-panel="pantry"]').click();
-    renderPicker();
     renderPantry();
 
     // Redraw after "Check for updates"
-    window.onRecipesUpdated = () => { renderBrowse(); renderPicker(); renderPantry(); };
+    window.onRecipesUpdated = () => { renderBrowse(); renderPicker(); renderTicksBar(); renderPantry(); };
   </script>
 </body>
 </html>

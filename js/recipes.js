@@ -4,6 +4,7 @@
 ---
 window.GITHUB_REPO = {{ site.github_repo | default: site.github.repository_nwo | jsonify }};
 window.STAPLES = {{ site.staples | jsonify }};
+window.INGREDIENT_TYPE_OVERRIDES = {{ site.data.ingredient_types | jsonify }};
 window.RECIPES = [
 {%- for r in site.recipes %}
   {

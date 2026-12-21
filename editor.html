@@ -132,14 +132,15 @@
         <div class="ing-table-head">
           <h3>All ingredients <span id="ing-count" class="count-pill"></span></h3>
           <input id="ing-search" class="search" type="search" placeholder="Search ingredients…" />
+          <select id="ing-type-filter" class="search" aria-label="Show type"><option value="">All types</option></select>
           <select id="ing-sort" class="search">
             <option value="name">A–Z</option>
             <option value="count">Most used</option>
           </select>
         </div>
-        <p class="hint">Tick names to merge them, or click <strong>Rename</strong>.</p>
+        <p class="hint">Tick names to merge them, or click <strong>Rename</strong>. <strong>Type</strong> is the section the ingredient appears in on "What can I make?". It's guessed automatically; pick another to correct it (saved in <code>_data/ingredient_types.yml</code>).</p>
         <table class="ing-table">
-          <thead><tr><th></th><th>Ingredient</th><th>Used in</th><th></th></tr></thead>
+          <thead><tr><th></th><th>Ingredient</th><th>Type</th><th>Used in</th><th></th></tr></thead>
           <tbody id="ing-rows"></tbody>
         </table>
       </div>
@@ -182,6 +183,7 @@
   <script src="js/vendor/js-yaml.min.js"></script>
   <script src="js/recipe-file.js"></script>
   <script src="js/ingredient-tidy.js"></script>
+  <script src="js/ingredient-types.js"></script>
   <script>
     const $ = (id) => document.getElementById(id);
     const form = $("recipe-form");
@@ -258,6 +260,7 @@
         throw new Error(`"${handle.name}" doesn't contain a _recipes folder. Please pick your Food-Planner folder.`);
       }
       rootDir = handle; recipesDir = dir;
+      await loadTypeOverrides();
       await saveHandle(handle);
       $("folder-name").textContent = `📁 ${handle.name}`;
       $("start").hidden = true;
@@ -631,7 +634,8 @@
 
       // Table
       const q = $("ing-search").value.trim().toLowerCase();
-      let rowsData = [...index.values()].filter((e) => !q || e.lower.includes(q));
+      const typeFilter = $("ing-type-filter").value;
+      let rowsData = [...index.values()].filter((e) => (!q || e.lower.includes(q)) && (!typeFilter || ING_TYPES.typeOf(e.name) === typeFilter));
       rowsData.sort($("ing-sort").value === "count"
         ? (a, b) => b.recipes.length - a.recipes.length || a.lower.localeCompare(b.lower)
         : (a, b) => a.lower.localeCompare(b.lower));
@@ -641,12 +645,13 @@
         <tr class="${selected.has(e.lower) ? "selected" : ""}">
           <td><input type="checkbox" data-select="${escapeHtml(e.lower)}" ${selected.has(e.lower) ? "checked" : ""} aria-label="Select ${escapeHtml(e.name)}" /></td>
           <td>${escapeHtml(e.name)}${Object.keys(e.spellings).length > 1 ? ` <span class="hint">(${Object.keys(e.spellings).length} spellings)</span>` : ""}</td>
+          <td>${typeSelectHtml(e.name)}</td>
           <td>
             <button type="button" class="link-btn" data-expand="${escapeHtml(e.lower)}">${e.recipes.length} recipe${e.recipes.length === 1 ? "" : "s"}</button>
             ${expanded.has(e.lower) ? `<div class="used-in">${e.recipes.map((r) => `<a href="#" data-open="${escapeHtml(r.id)}">${escapeHtml(r.title)}</a>`).join("")}</div>` : ""}
           </td>
           <td><button type="button" class="link-btn" data-rename="${escapeHtml(e.lower)}">Rename</button></td>
-        </tr>`).join("") || `<tr><td colspan="4" class="empty">No ingredients match.</td></tr>`;
+        </tr>`).join("") || `<tr><td colspan="5" class="empty">No ingredients match.</td></tr>`;
       renderMergeBar(index);
     }
 
@@ -662,6 +667,57 @@
 
     $("ing-search").addEventListener("input", () => renderIngredients());
     $("ing-sort").addEventListener("change", () => renderIngredients());
+
+    // ---------- Ingredient types (_data/ingredient_types.yml) ----------
+    let typeOverrides = {}; // name -> type, as saved in the file
+    const TYPES_HEADER = `# Which section each ingredient appears in on "What can I make?".
+# Most are worked out automatically from the name. Only list the ones that land in the
+# wrong section. The offline editor (Ingredients tab, Type column) writes this file for you.
+#
+# Sections: ${ING_TYPES.TYPES.join(", ")}
+`;
+    $("ing-type-filter").innerHTML = `<option value="">All types</option>` + ING_TYPES.TYPES.map((t) => `<option>${escapeHtml(t)}</option>`).join("");
+    $("ing-type-filter").addEventListener("change", () => renderIngredients());
+
+    async function loadTypeOverrides() {
+      typeOverrides = {};
+      try {
+        const dir = await rootDir.getDirectoryHandle("_data");
+        const text = await (await (await dir.getFileHandle("ingredient_types.yml")).getFile()).text();
+        typeOverrides = window.jsyaml.load(text) || {};
+      } catch { /* no file yet */ }
+      ING_TYPES.setOverrides(typeOverrides);
+    }
+
+    async function saveTypeOverrides() {
+      const lines = Object.keys(typeOverrides).sort().map((k) => `${JSON.stringify(k)}: ${JSON.stringify(typeOverrides[k])}`);
+      const dir = await rootDir.getDirectoryHandle("_data", { create: true });
+      await writeFile(dir, "ingredient_types.yml", TYPES_HEADER + (lines.length ? "\n" + lines.join("\n") + "\n" : ""));
+      ING_TYPES.setOverrides(typeOverrides);
+    }
+
+    function typeSelectHtml(name) {
+      const auto = ING_TYPES.guess(name);
+      const current = ING_TYPES.isOverridden(name) ? ING_TYPES.typeOf(name) : "";
+      return `<select class="type-select${current ? " overridden" : ""}" data-type="${escapeHtml(name.toLowerCase())}" aria-label="Type for ${escapeHtml(name)}">
+        <option value="">${escapeHtml(auto)} (auto)</option>
+        ${ING_TYPES.TYPES.filter((t) => t !== auto).map((t) => `<option${t === current ? " selected" : ""}>${escapeHtml(t)}</option>`).join("")}
+      </select>`;
+    }
+
+    $("ing-rows").addEventListener("change", async (e) => {
+      const sel = e.target.closest("[data-type]");
+      if (!sel) return;
+      const name = sel.dataset.type;
+      // Remove any saved entry for this ingredient (whatever spelling), then save the new choice.
+      Object.keys(typeOverrides).forEach((k) => { if (TIDY.key(k) === TIDY.key(name)) delete typeOverrides[k]; });
+      if (sel.value) typeOverrides[name] = sel.value;
+      try {
+        await saveTypeOverrides();
+        showTidyStatus(sel.value ? `✓ "${name}" will show under ${sel.value}. Commit and push to update the website.` : `✓ "${name}" is back to its automatic type.`);
+        sel.classList.toggle("overridden", !!sel.value);
+      } catch (err) { showTidyStatus(`Couldn't save the type: ${err.message}`, true); }
+    });
 
     $("ing-rows").addEventListener("click", (e) => {
       const t = e.target;

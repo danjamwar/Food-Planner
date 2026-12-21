@@ -91,7 +91,7 @@
           <ul id="have-list" class="shop-list"></ul>
         </details>
         <details id="basics" class="basics">
-          <summary>Pantry basics: check you have these <span id="basics-count" class="count-pill"></span></summary>
+          <summary>Basics &amp; equipment: check you have these <span id="basics-count" class="count-pill"></span></summary>
           <ul id="basics-list" class="shop-list"></ul>
         </details>
         <div class="btn-row">
@@ -106,6 +106,7 @@
   <script src="js/recipes.js?v={{ site.time | date: "%s" }}"></script>
   <script src="js/recipe-file.js?v={{ site.time | date: "%s" }}"></script>
   <script src="js/ingredient-tidy.js?v={{ site.time | date: "%s" }}"></script>
+  <script src="js/ingredient-types.js?v={{ site.time | date: "%s" }}"></script>
   <script src="js/app.js?v={{ site.time | date: "%s" }}"></script>
   <script src="js/plan.js?v={{ site.time | date: "%s" }}"></script>
   <script src="js/vendor/qrcode.js?v={{ site.time | date: "%s" }}"></script>
@@ -209,16 +210,29 @@
         if (!e) byRecipe.push(e = { recipe: u.recipe, parts: [] });
         if (u.part && !e.parts.includes(u.part)) e.parts.push(u.part);
       });
-      const where = (u) => `${escapeHtml(u.recipe)}${u.part ? ` (${escapeHtml(u.part)})` : ""}`;
+      // "or …" next to the name only when every recipe accepts the same alternative; otherwise it's shown per recipe.
+      const sameAlts = it.uses.length && it.uses.every((u) => u.alts.join("|") === it.uses[0].alts.join("|")) && it.uses[0].alts.length;
+      const orText = (u) => (!sameAlts && u.alts && u.alts.length ? ` <span class="ing-alt-text">(or ${u.alts.map(escapeHtml).join(" / ")})</span>` : "");
+      const where = (u) => `${escapeHtml(u.recipe)}${u.part ? ` (${escapeHtml(u.part)})` : ""}${orText(u)}`;
       const detail = it.total
-        ? `<span class="qty-total">${escapeHtml(it.total)}</span> <span class="hint">· ${byRecipe.map((e) => escapeHtml(e.recipe) + (e.parts.length ? ` (${e.parts.map(escapeHtml).join(", ")})` : "")).join(", ")}</span>`
+        ? `<span class="qty-total">${escapeHtml(it.total)}</span> <span class="hint">· ${byRecipe.map((e) => escapeHtml(e.recipe) + (e.parts.length ? ` (${e.parts.map(escapeHtml).join(", ")})` : "") +
+            orText(it.uses.find((u) => u.recipe === e.recipe && u.alts.length) || {})).join(", ")}</span>`
         : it.uses.map((u) => `${u.qty ? `<span class="qty-total">${escapeHtml(u.qty)}</span> ` : ""}<span class="hint">${where(u)}</span>`).join("<br>");
-      const alts = it.alts && it.alts.length ? ` <span class="ing-alt-text">or ${it.alts.map(escapeHtml).join(" / ")}</span>` : "";
+      const alts = sameAlts ? ` <span class="ing-alt-text">or ${it.uses[0].alts.map(escapeHtml).join(" / ")}</span>` : "";
+      // Tip when the alternative is already on the list (or already ticked / a basic).
+      const have = loadHave();
+      const hints = (it.altHints || []).map((h) => {
+        if (h.staple) return `💡 ${escapeHtml(h.alt)} is a pantry basic, so you may not need this for ${escapeHtml(h.recipe)}.`;
+        const got = have.has(h.otherKey) || ticks[h.otherKey];
+        return got ? `💡 You already have ${escapeHtml(h.alt)}, which can replace this for ${escapeHtml(h.recipe)}.`
+                   : `💡 ${escapeHtml(h.alt)} is also on your list, so it could replace this for ${escapeHtml(h.recipe)}.`;
+      });
+      const hintHtml = hints.length ? `<span class="alt-hint">${[...new Set(hints)].join("<br>")}</span>` : "";
       return `
         <li class="${ticked ? "ticked" : ""}">
           <label>
             <input type="checkbox" ${inHave ? "data-have" : "data-tick"}="${escapeHtml(it.key)}" ${ticked ? "checked" : ""} />
-            <span class="shop-text"><span class="shop-name">${escapeHtml(it.name)}${alts}${it.optional ? ` <span class="ing-opt-tag">optional</span>` : ""}</span><span class="shop-detail">${detail}</span></span>
+            <span class="shop-text"><span class="shop-name">${escapeHtml(it.name)}${alts}${it.optional ? ` <span class="ing-opt-tag">optional</span>` : ""}</span><span class="shop-detail">${detail}</span>${hintHtml}</span>
           </label>
         </li>`;
     }

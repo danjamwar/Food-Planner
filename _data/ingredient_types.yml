@@ -1,0 +1,10 @@
+# Which section each ingredient appears in on "What can I make?".
+# Most are worked out automatically from the name. Only list the ones that land in the
+# wrong section. The offline editor (Ingredients tab, Type column) writes this file for you.
+#
+# Sections: Protein, Veg & fruit, Dairy & eggs, Carbs & bread, Sauces & condiments,
+#           Spices & herbs, Baking & sweet, Other, Equipment
+# (Equipment never counts as missing, e.g. toothpicks, alfoil.)
+#
+# Example:
+#   mango nectar: Other

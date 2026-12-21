@@ -213,12 +213,30 @@ function isStaple(name) {
   return isStaple.keys.has(ingKey(name));
 }
 
+// Equipment (toothpicks, foil…) is listed in recipes but never counts as an ingredient.
+function isEquipment(name) {
+  return typeof ING_TYPES !== "undefined" && ING_TYPES.isEquipment(name);
+}
+
+// "salt, pepper and cayenne" -> ["salt", "pepper", "cayenne"]. Single names give [].
+// Only plain lists ("a, b and c"); names with "or" are alternatives, not lists.
+function listParts(name) {
+  const n = String(name).trim();
+  if (!/,/.test(n) || /\bor\b|and\/or/i.test(n)) return [];
+  return n.split(/,|\s+and\s+/i).map((s) => s.trim()).filter(Boolean);
+}
+
 // A recipe's ingredients for matching: key -> name (basics left out).
 function matchKeys(recipe) {
   const map = new Map();
   recipe.ingredients.forEach((i) => {
     const name = i.item.trim();
-    if (!name || isStaple(name)) return;
+    if (!name || isStaple(name) || isEquipment(name)) return;
+    const parts = listParts(name);
+    if (parts.length) { // "salt, pepper and cayenne": match on the parts
+      parts.forEach((p) => { if (!isStaple(p)) { const pk = ingKey(p); if (pk && !map.has(pk)) map.set(pk, p.toLowerCase()); } });
+      return;
+    }
     const k = ingKey(name);
     if (k && !map.has(k)) map.set(k, name.toLowerCase());
   });
@@ -257,10 +275,11 @@ function ingredientChoices() {
     matchKeys(r).forEach(add);
     // Alternatives ("feta or goats cheese") can be picked too.
     r.ingredients.forEach((i) => ingredientAlternatives(i).forEach((alt) => {
-      if (!isStaple(alt)) add(alt.toLowerCase(), ingKey(alt));
+      if (!isStaple(alt) && !isEquipment(alt)) add(alt.toLowerCase(), ingKey(alt));
     }));
   });
-  return [...byKey].map(([key, names]) => ({ key, name: Object.entries(names).sort((a, b) => b[1] - a[1])[0][0] }))
+  return [...byKey].map(([key, names]) => ({ key, name: Object.entries(names).sort((a, b) => b[1] - a[1])[0][0],
+    count: Object.values(names).reduce((x, y) => x + y, 0) }))
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
@@ -291,34 +310,60 @@ function recipesUsing(chosenKeys) {
 }
 
 // ---------- What can I make? ----------
-// have: Set of ingredient keys you've ticked. Pantry basics always count as had.
-// An ingredient is covered if you have it or any of its "or" alternatives.
-// Optional ingredients never count as missing.
-// Returns recipes that use at least one ticked ingredient, fewest missing first.
-function whatCanIMake(have) {
-  // Names you've ticked (to compare cuts and forms: "chicken" covers "chicken thighs").
-  const haveNames = ingredientChoices().filter((c) => have.has(c.key)).map((c) => c.name);
-  const hasIt = (n) => isStaple(n) || have.has(ingKey(n)) ||
-    (typeof TIDY !== "undefined" && haveNames.some((h) => TIDY.sameFamily(h, n)));
-  const covers = (i) => [i.item, ...ingredientAlternatives(i)].some(hasIt);
+// today: Set of ingredient keys ticked for today; pantry: Set of keys you always have.
+// must: Set of keys a recipe has to include. Pantry basics (staples) always count as had.
+// An ingredient is covered if you have it, any of its "or" alternatives, or a cut/form of it
+// ("chicken" covers "chicken thighs"). Optional ingredients never count as missing.
+// Returns recipes that use at least one of today's ticks (or of your pantry if nothing is ticked
+// today), fewest missing first.
+function whatCanIMake(today, { pantry = new Set(), must = new Set() } = {}) {
+  const choices = ingredientChoices();
+  const namesFor = (keys) => choices.filter((c) => keys.has(c.key)).map((c) => c.name);
+  const finder = (keys) => {
+    const names = namesFor(keys);
+    return (n) => keys.has(ingKey(n)) || (typeof TIDY !== "undefined" && names.some((h) => TIDY.sameFamily(h, n)));
+  };
+  const inToday = finder(today), inPantry = finder(pantry);
+  const mustList = namesFor(must);
+  const optionsOf = (i) => [i.item, ...ingredientAlternatives(i)];
+  const anyToday = today.size > 0;
+
+  // A combined item ("salt, pepper and cayenne") is had if you have every part (basics count).
+  const listHad = (name, find) => {
+    const parts = listParts(name);
+    return parts.length > 0 && parts.every((p) => isStaple(p) || find(p));
+  };
+  const listHadAny = (name) => listHad(name, (p) => inToday(p) || inPantry(p));
   return window.RECIPES.map((r) => {
-    const needed = [], missing = [], using = [], seen = new Set();
+    const needed = [], missing = [], usingToday = [], usingPantry = [], seen = new Set();
     r.ingredients.forEach((i) => {
       const name = i.item.trim();
-      if (!name || isStaple(name)) return;
-      const key = [name, ...ingredientAlternatives(i)].map(ingKey).sort().join("|");
+      if (!name || isStaple(name) || isEquipment(name)) return;
+      if (listParts(name).length && listParts(name).every(isStaple)) return; // all basics
+      const key = optionsOf(i).map(ingKey).sort().join("|");
       if (seen.has(key)) return; // same ingredient listed for two parts
       seen.add(key);
-      const got = covers(i);
-      if (got) using.push(name.toLowerCase());
+      const t = optionsOf(i).some(inToday) || (listHadAny(name) && listParts(name).some((x) => inToday(x)));
+      const p = !t && (optionsOf(i).some(inPantry) || listHadAny(name));
+      if (t) usingToday.push(name.toLowerCase());
+      if (p) usingPantry.push(name.toLowerCase());
       if (isOptionalIngredient(i)) return;
       needed.push(i);
-      if (!got) missing.push(i);
+      if (!t && !p) {
+        // For a combined item, name only the parts you don't have: "cayenne", not "salt, pepper and cayenne".
+        const parts = listParts(name);
+        const lacking = parts.filter((x) => !isStaple(x) && !inToday(x) && !inPantry(x));
+        missing.push(parts.length && lacking.length ? { ...i, item: lacking.join(", ") } : i);
+      }
     });
-    return { recipe: r, needed: needed.length, missing, using };
+    const hasMust = mustList.every((m) => r.ingredients.some((i) => optionsOf(i).some((n) =>
+      ingKey(n) === ingKey(m) || (typeof TIDY !== "undefined" && TIDY.sameFamily(m, n)))));
+    return { recipe: r, needed: needed.length, missing, usingToday, usingPantry,
+             using: [...usingToday, ...usingPantry], hasMust };
   })
-    .filter((m) => m.using.length > 0)
-    .sort((a, b) => a.missing.length - b.missing.length || b.using.length - a.using.length || a.needed - b.needed);
+    .filter((m) => m.hasMust && (anyToday ? m.usingToday.length > 0 : m.usingPantry.length > 0))
+    .sort((a, b) => a.missing.length - b.missing.length || b.usingToday.length - a.usingToday.length ||
+      b.using.length - a.using.length || a.needed - b.needed);
 }
 
 // "coconut milk", "feta or goats cheese"
@@ -384,7 +429,7 @@ function recipeCard(r, match) {
          <span class="match-label">${escapeHtml(match.label)}</span>
          <div class="chips">${match.shared
            .map((i) => `<span class="chip chip-shared">${escapeHtml(i)}</span>`)
-           .join("")}</div>
+           .join("")}${(match.pantry || []).map((i) => `<span class="chip chip-pantry" title="From your pantry">${escapeHtml(i)}</span>`).join("")}</div>
          ${match.missing && match.missing.length ? `
          <span class="match-label missing-label">Missing</span>
          <div class="chips">${match.missing.map((i) => `<span class="chip chip-missing">${escapeHtml(i)}</span>`).join("")}</div>` : ""}

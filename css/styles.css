@@ -414,3 +414,42 @@ kbd { font-family: inherit; font-size: 0.85em; border: 1px solid var(--border); 
 .ing-extra { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) minmax(0, 1.3fr) auto; }
 .ing-extra input:not([type="checkbox"]) { width: 100%; min-width: 0; }
 @media (max-width: 720px) { .ing-extra { grid-template-columns: 1fr; } }
+
+/* What can I make: modes, grouped picker, ticks bar */
+.mode-switch { display: inline-flex; border: 1px solid var(--border); border-radius: 999px; padding: 3px; background: var(--surface); margin-top: 6px; }
+.mode-switch .mode { border: none; background: none; padding: 8px 16px; border-radius: 999px; font: inherit; font-size: 0.92rem; cursor: pointer; color: var(--muted); }
+.mode-switch .mode.active { background: var(--green); color: #fff; }
+.mode-switch .mode.active .count-pill { background: rgba(255,255,255,0.25); color: #fff; border-color: transparent; }
+.mode-hint { color: var(--muted); font-size: 0.9rem; margin: 8px 0 0; }
+.picker-sections { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 6px 24px; max-height: 520px; overflow-y: auto; padding-right: 4px; }
+.pick-section h3 { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); margin: 12px 0 6px; display: flex; gap: 8px; align-items: center; }
+.pick-section .chips { margin: 0; }
+.count-pill.picked { color: var(--green); border-color: var(--green-soft); background: var(--green-soft); text-transform: none; letter-spacing: 0; }
+.more-chips { font-size: 0.85rem; padding: 4px 6px; }
+.chip.in-pantry { background: var(--green-soft); border-color: var(--green-soft); color: var(--green); }
+.chip.pantry-on { background: var(--green); border-color: var(--green); color: #fff; }
+.ticks-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 14px 0 4px; min-height: 8px; }
+.ticks-label { font-weight: 600; font-size: 0.9rem; margin-right: 2px; }
+.tick-pill { display: inline-flex; align-items: center; gap: 2px; background: var(--green); color: #fff; border-radius: 999px; padding: 2px 4px 2px 2px; font-size: 0.88rem; }
+.tick-pill.must { background: var(--accent); }
+.tick-pill button { border: none; background: none; color: inherit; cursor: pointer; font-size: 0.95rem; padding: 2px 6px; line-height: 1; }
+.must-hint { margin-left: 6px; }
+.must-note { background: var(--accent-soft); border-radius: 8px; padding: 8px 12px; margin: 16px 0 0; font-size: 0.92rem; }
+.chip-pantry { background: var(--bg); border-color: var(--border); color: var(--muted); }
+.chip-pantry::before { content: "🏠 "; }
+@media (max-width: 720px) { .picker-sections { grid-template-columns: 1fr; max-height: none; } }
+
+.alt-hint { display: block; font-size: 0.82rem; color: #8a5a00; background: #fff4d6; border-radius: 6px; padding: 3px 8px; margin-top: 4px; }
+.type-select { font: inherit; font-size: 0.85rem; padding: 4px 6px; border: 1px solid var(--border); border-radius: 6px; background: #fff; color: var(--muted); max-width: 190px; }
+.type-select.overridden { color: var(--accent); border-color: var(--accent); font-weight: 600; }
+
+.jump-results {
+  position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 12;
+  background: var(--accent); color: #fff; border: none; border-radius: 999px; padding: 12px 22px;
+  font: inherit; font-weight: 600; box-shadow: 0 8px 22px rgba(0,0,0,0.2); cursor: pointer;
+}
+@media (max-width: 720px) {
+  .mode-switch { display: flex; }
+  .mode-switch .mode { flex: 1; padding: 8px 8px; }
+  .pick-section h3 { margin-top: 10px; }
+}
