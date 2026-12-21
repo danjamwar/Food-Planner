@@ -8,7 +8,7 @@ ingredients:
   - { item: "egg", qty: "5" }
   - { item: "pesto", qty: "2 tbsp" }
   - { item: "olives", qty: "a small handful, sliced" }
-  - { item: "feta cheese", qty: "2 tbsp, crumbled" }
+  - { item: "feta", qty: "2 tbsp, crumbled" }
   - { item: "mozzarella cheese", qty: "½ cup, shredded" }
   - { item: "olive oil", qty: "1 tbsp" }
   - { item: "salt, pepper and chili flakes", qty: "to taste" }
