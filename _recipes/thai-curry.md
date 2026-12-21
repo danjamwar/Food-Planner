@@ -10,7 +10,7 @@ ingredients:
   - { item: "snow peas, baby corn, carrot, bok choy and/or other veg", qty: "to taste" }
   - { item: "chili, lemongrass, ginger and/or garlic", qty: "to taste" }
   - { item: "rice", qty: "to serve", or: "bread" }
-  - { item: "vermicelli", qty: "optional, for laksa", or: "noodles" }
+  - { item: "vermicelli noodles", qty: "optional, for laksa", or: "noodles" }
 ---
 
 1. Soften the vegetables if needed.

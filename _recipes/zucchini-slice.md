@@ -6,7 +6,7 @@ ingredients:
   - { item: "zucchini", qty: "375 g, grated" }
   - { item: "carrot", qty: "1–2, grated" }
   - { item: "onion", qty: "1, finely chopped" }
-  - { item: "bacon rashers", qty: "3, finely chopped", or: "crumbled veg sausage" }
+  - { item: "bacon", qty: "3, finely chopped", or: "crumbled veg sausage", note: "rashers" }
   - { item: "tasty cheese", qty: "1 cup, grated" }
   - { item: "oil", qty: "½ cup" }
   - { item: "self raising flour", qty: "1 cup" }

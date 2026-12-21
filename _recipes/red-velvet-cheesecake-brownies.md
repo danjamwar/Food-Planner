@@ -7,13 +7,13 @@ ingredients:
   - { item: "dark melting chocolate", qty: "55 g", part: "brownie" }
   - { item: "sugar", qty: "1 cup", part: "brownie" }
   - { item: "egg", qty: "2 + 1" }
-  - { item: "vanilla", qty: "1 tsp", part: "brownie" }
+  - { item: "vanilla essence", qty: "1 tsp", part: "brownie" }
   - { item: "red food colouring", qty: "2 tsp", part: "brownie" }
   - { item: "plain flour", qty: "⅔ cup" }
   - { item: "salt", qty: "¼ tsp" }
   - { item: "cream cheese", qty: "250 g, softened", part: "cheesecake" }
   - { item: "sugar", qty: "⅓ cup", part: "cheesecake" }
-  - { item: "vanilla", qty: "½ tsp", part: "cheesecake" }
+  - { item: "vanilla essence", qty: "½ tsp", part: "cheesecake" }
 ---
 
 1. Preheat the oven to 180°C. Line an 8 or 9 inch square pan with foil and lightly grease. Melt the butter and chocolate together and mix with a fork until smooth.

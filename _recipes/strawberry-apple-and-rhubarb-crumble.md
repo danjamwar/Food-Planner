@@ -8,7 +8,7 @@ ingredients:
   - { item: "rhubarb", qty: "2–3 sticks" }
   - { item: "strawberries", qty: "1 punnet (250 g)" }
   - { item: "vanilla essence", qty: "1–2 tbsp" }
-  - { item: "white sugar", qty: "140 g (⅔ cup)" }
+  - { item: "sugar", qty: "140 g (⅔ cup)" }
   - { item: "rolled oats", qty: "150 g (1½ cups)", part: "crumble" }
   - { item: "plain flour", qty: "150 g (1½ cups)" }
   - { item: "brown sugar", qty: "220 g (1 cup)", part: "crumble" }

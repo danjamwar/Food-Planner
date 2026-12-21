@@ -14,7 +14,7 @@ ingredients:
   - { item: "oil", qty: "2 tbsp" }
   - { item: "small tomatoes", qty: "1 punnet" }
   - { item: "chorizo sausages", qty: "1–2" }
-  - { item: "bacon rashers", qty: "3–4" }
+  - { item: "bacon", qty: "3–4", note: "rashers" }
   - { item: "soy sauce", qty: "a small amount" }
   - { item: "tomato paste", qty: "1–2 tbsp" }
 ---

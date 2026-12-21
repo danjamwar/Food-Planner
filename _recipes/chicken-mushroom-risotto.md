@@ -6,7 +6,7 @@ ingredients:
   - { item: "chicken", qty: "200 g, cubed" }
   - { item: "onion", qty: "1, chopped" }
   - { item: "carrot", qty: "1, chopped" }
-  - { item: "uncooked long grain rice", qty: "1 cup" }
+  - { item: "uncooked rice", qty: "1 cup" }
   - { item: "cream of mushroom soup", qty: "1 can", note: "condensed okay" }
   - { item: "stock", qty: "1¾ cups" }
   - { item: "frozen peas", qty: "½ cup" }

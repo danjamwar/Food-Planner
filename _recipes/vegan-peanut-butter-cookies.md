@@ -4,9 +4,9 @@ description: "Easy egg-free peanut butter cookies pressed with a criss-cross pat
 tags: ["dessert", "cookies", "vegan", "baking"]
 ingredients:
   - { item: "peanut butter", qty: "1 cup" }
-  - { item: "white sugar", qty: "1 cup, plus extra to sprinkle (optional)" }
+  - { item: "sugar", qty: "1 cup, plus extra to sprinkle (optional)" }
   - { item: "plant milk", qty: "6 tbsp" }
-  - { item: "vanilla", qty: "2 tsp" }
+  - { item: "vanilla essence", qty: "2 tsp" }
   - { item: "plain flour", qty: "1 cup" }
   - { item: "baking soda", qty: "1 tsp" }
   - { item: "salt", qty: "pinch, optional" }

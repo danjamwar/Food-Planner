@@ -9,7 +9,7 @@ ingredients:
   - { item: "orange zest", qty: "2 tsp" }
   - { item: "orange juice", qty: "⅔ cup" }
   - { item: "olive oil", qty: "¼ cup" }
-  - { item: "fresh thyme", qty: "6 sprigs" }
+  - { item: "thyme", qty: "6 sprigs", note: "fresh" }
   - { item: "red pepper flakes", qty: "to taste" }
   - { item: "salt and pepper", qty: "to taste" }
   - { item: "parsley", qty: "to serve" }

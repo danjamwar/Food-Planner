@@ -3,7 +3,7 @@ title: "Vegan Lemon Curd"
 description: "A dairy-free, egg-free lemon curd thickened with cornflour – great on cheesecake. Yum!"
 tags: ["vegan", "dessert", "spread"]
 ingredients:
-  - { item: "white sugar", qty: "½ cup" }
+  - { item: "sugar", qty: "½ cup" }
   - { item: "cornflour", qty: "1 tbsp" }
   - { item: "non-dairy milk", qty: "½ cup" }
   - { item: "lemon juice", qty: "¼ cup" }

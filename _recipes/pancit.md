@@ -10,7 +10,7 @@ ingredients:
   - { item: "ginger", qty: "to taste" }
   - { item: "lemon juice", qty: "to taste" }
   - { item: "soy sauce", qty: "to taste", or: "stock" }
-  - { item: "vermicelli", qty: "to taste" }
+  - { item: "vermicelli noodles", qty: "to taste" }
 ---
 
 1. Cook the meat.

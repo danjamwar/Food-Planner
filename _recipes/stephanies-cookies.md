@@ -10,7 +10,7 @@ ingredients:
   - { item: "brown sugar", qty: "½ cup" }
   - { item: "vegetable oil", qty: "½ cup" }
   - { item: "egg", qty: "1" }
-  - { item: "vanilla", qty: "1 tsp" }
+  - { item: "vanilla essence", qty: "1 tsp" }
   - { item: "choc chips", qty: "1¾ cups", or: "nuts" }
 ---
 

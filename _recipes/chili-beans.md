@@ -13,7 +13,7 @@ ingredients:
   - { item: "stock", qty: "to taste" }
   - { item: "passata", qty: "to taste" }
   - { item: "garlic", qty: "to taste" }
-  - { item: "cayenne", qty: "to taste" }
+  - { item: "cayenne pepper", qty: "to taste" }
   - { item: "paprika", qty: "to taste" }
   - { item: "cumin", qty: "to taste" }
   - { item: "marjoram", qty: "to taste" }

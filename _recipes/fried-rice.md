@@ -11,7 +11,7 @@ ingredients:
   - { item: "oil", qty: "a little" }
   - { item: "soy sauce", qty: "to taste" }
   - { item: "egg", qty: "3–4, stirred" }
-  - { item: "bacon rashers", qty: "3–4, diced" }
+  - { item: "bacon", qty: "3–4, diced", note: "rashers" }
 ---
 
 1. Put the rice and oil in the rice cooker and mix.

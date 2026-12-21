@@ -9,7 +9,7 @@ ingredients:
   - { item: "paprika", qty: "to taste" }
   - { item: "cumin", qty: "to taste" }
   - { item: "garlic", qty: "to taste" }
-  - { item: "cayenne", qty: "to taste" }
+  - { item: "cayenne pepper", qty: "to taste" }
   - { item: "tomato paste", qty: "to taste" }
   - { item: "chargrilled capsicum", qty: "to taste" }
   - { item: "spinach", qty: "to taste" }

@@ -20,7 +20,7 @@ ingredients:
   - { item: "nutmeg", qty: "to taste" }
   - { item: "cinnamon", qty: "to taste" }
   - { item: "cardamom", qty: "to taste" }
-  - { item: "cayenne", qty: "to taste" }
+  - { item: "cayenne pepper", qty: "to taste" }
 ---
 
 1. Crush the garlic and add to the yoghurt. Also add the lemon juice, tahini and salt.
