@@ -1,0 +1,70 @@
+Your checklist
+
+Work through this in the editor. Use ⋯ → Optional for things the dish works without, and ⋯ → Or for swaps. I've also saved it to the project as data-checklist, so it's there in any session.
+
+1. Garnishes and fresh herbs: tick Optional if the dish works without them
+
+Bruschetta Topping: spring onions, mint, cherry tomatoes
+Cannelloni: parsley, basil
+Falafel: coriander, sesame seeds (keep parsley; it's the base)
+Fatteh Batinjan: coriander
+Feta Chicken: basil
+Frittata: spring onions
+Grapefruit and Prawn Salad: rocket, chili flakes
+Keto Pesto Egg Bake: cherry tomatoes
+Kimchi Stew: spring onions
+Lahmacun: parsley, chili flakes
+Mango Chicken: coriander
+Mango Salad: lettuce, coriander
+Mapo Tofu: spring onions
+Mediterranean Baked Sweet Potato: parsley, dill
+Miso Eggplant: spring onions
+Moussaka: parsley
+Mucho Veggie Burritos: coriander
+Orange Braised Carrots and Parsnips: spring onions
+Pasta Salad: chives, basil, spring onions, cherry tomatoes
+Punjene Paprike: parsley
+Rainbow Life Rigatoni: chili flakes, parsley
+Shepherd's Pie: parsley
+Vegetable Cous Cous: parsley
+
+2. Veg written "to taste": usually flexible, so tick Optional or add an Or
+
+Chili Beans: celery, capsicum, tomato, carrot
+Chili Chicken Cashew Stir Fry: capsicum, snow peas
+Chow Mein: carrot
+Enchilada: spinach
+Grapefruit and Prawn Salad: carrot
+Kimchi Stew: cabbage
+Mango Salad: carrot, cabbage
+Pancit: cabbage, celery
+Paprikash: tomato, potatoes
+Shepherd's Pie: frozen veg (keep the potatoes; they're the topping)
+Vegetable Cous Cous: capsicum, zucchini, tomato
+Butter Potatoes and Miso Eggplant list their main ingredient as "to taste". Change that to an amount.
+
+3. Veg with real amounts: add an Or only if you'd happily swap
+
+Carrot appears in 13 recipes, then capsicum, spinach and zucchini. Candidates:
+
+Chicken Mushroom Risotto: carrot, frozen peas
+Kimchi Stew: carrot, celery
+Mountain Bread Rolls: carrot, zucchini
+Mucho Veggie Burritos: capsicum, broccoli, zucchini
+Red Lentil Soup, Spaghetti Sauce and San Choy Bow: carrot
+Creamy Chicken Pasta: mushrooms, baby spinach
+Frittata, Quiche, Rainbow Life Rigatoni and Keto Pesto Egg Bake: spinach (e.g. Or: kale or silverbeet)
+
+4. Vague names: make them specific, or Optional
+
+"cheese" in BBQ Chicken Enchiladas, Cannelloni and Enchilada (all "to top"), Cob and Moussaka. Use tasty, mozzarella or parmesan.
+"herbs" in Grapefruit and Prawn Salad, Mango Salad, Mountain Bread Rolls, Oven Gnocchi, Shepherd's Pie and Spaghetti Sauce. Name the herb, or mark Optional.
+Oven Gnocchi: "seasonings" and "vegetables".
+"mince meat" no longer needs fixing, unless a recipe really needs one kind (e.g. pork mince for Mapo Tofu).
+
+5. Lists and spelling
+
+feta / fetta: rename one in the editor's Ingredients tab so they match.
+Thai Curry, "snow peas, baby corn, carrot, bok choy and/or other veg": e.g. item "mixed veg", with the examples as a note.
+Thai Curry, "chili, lemongrass, ginger and/or garlic": keep the main one as the ingredient and put the rest in Or.
+Mapo Tofu, "rice, potato gems, lettuce cups or tacos": item "rice", Or the others, and tick Optional since it's a side.
