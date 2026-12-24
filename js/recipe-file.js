@@ -2,7 +2,19 @@
 // Shared by the website and the offline editor (editor.html).
 
 // Fields the forms know about. Anything else in a file (e.g. "cuisine") is kept as-is.
-const KNOWN_FIELDS = ["title", "description", "image", "time", "serves", "tags", "ingredients"];
+const KNOWN_FIELDS = ["title", "description", "image", "time", "serves", "difficulty", "tags", "goes_with", "ingredients"];
+
+// Difficulty: 1 (easiest) to 5 (hardest); 0 = not rated.
+function cleanDifficulty(v) {
+  const n = Math.round(Number(v));
+  return n >= 1 && n <= 5 ? n : 0;
+}
+
+// "Goes well with": a list of recipe ids (file names without .md).
+function cleanGoesWith(v) {
+  const list = Array.isArray(v) ? v : v ? String(v).split(",") : [];
+  return [...new Set(list.map((x) => String(x).trim()).filter(Boolean))];
+}
 
 const yamlString = (v) => JSON.stringify(String(v ?? "")); // a quoted YAML string
 
@@ -42,7 +54,9 @@ function recipeToMarkdown(r) {
     ...(r.image ? [`image: ${yamlString(r.image)}`] : []),
     ...(Number(r.time) > 0 ? [`time: ${Number(r.time)}`] : []),
     ...(Number(r.serves) > 0 ? [`serves: ${Number(r.serves)}`] : []),
+    ...(cleanDifficulty(r.difficulty) ? [`difficulty: ${cleanDifficulty(r.difficulty)}`] : []),
     `tags: [${(r.tags || []).map(yamlString).join(", ")}]`,
+    ...(cleanGoesWith(r.goes_with).length ? [`goes_with: [${cleanGoesWith(r.goes_with).map(yamlString).join(", ")}]`] : []),
     "ingredients:",
     ...r.ingredients.map(ingredientLine)
   ];
@@ -77,7 +91,9 @@ function parseRecipeFile(text, id) {
     image: String(data.image ?? ""),
     time: data.time ?? "",
     serves: data.serves ?? "",
+    difficulty: cleanDifficulty(data.difficulty),
     tags: tags.map((t) => String(t).trim()).filter(Boolean),
+    goes_with: cleanGoesWith(data.goes_with),
     ingredients: (Array.isArray(data.ingredients) ? data.ingredients : []).map(cleanIngredient),
     steps,
     extra
@@ -166,3 +182,55 @@ document.addEventListener("click", (e) => {
   btn.setAttribute("aria-expanded", !panel.hidden);
   if (!panel.hidden) panel.querySelector("input").focus();
 });
+
+// ---------- Difficulty + "goes well with" in forms (website form + offline editor) ----------
+const DIFFICULTY_LABELS = ["", "Very easy", "Easy", "Medium", "Hard", "Very hard"];
+const difficultyStars = (n) => "★".repeat(n) + "☆".repeat(5 - n);
+
+function difficultyOptionsHtml(value) {
+  const v = cleanDifficulty(value);
+  return `<option value="">Not rated</option>` + [1, 2, 3, 4, 5].map((n) =>
+    `<option value="${n}"${n === v ? " selected" : ""}>${difficultyStars(n)}  ${n} · ${DIFFICULTY_LABELS[n]}</option>`).join("");
+}
+
+// A small picker: type a recipe name, pick it, and it's added as a chip (× to remove).
+// allRecipes: [{ id, title }]. Returns { get(), set(ids, selfId) }.
+function setupGoesWith(container, allRecipes, onChange = () => {}) {
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  let ids = [], self = "";
+  const listId = "goes-with-options-" + Math.random().toString(36).slice(2, 8);
+  const titleOf = (id) => (allRecipes().find((r) => r.id === id) || {}).title || id;
+  function render() {
+    const options = allRecipes().filter((r) => r.id !== self && !ids.includes(r.id))
+      .sort((a, b) => a.title.localeCompare(b.title));
+    container.innerHTML = `
+      <div class="chips gw-chips">${ids.map((id) => `<span class="gw-chip">${esc(titleOf(id))}
+        <button type="button" data-gw-remove="${esc(id)}" aria-label="Remove ${esc(titleOf(id))}">×</button></span>`).join("")}</div>
+      <input class="gw-input" list="${listId}" placeholder="${ids.length ? "Add another…" : "Type a recipe name…"}" />
+      <datalist id="${listId}">${options.map((r) => `<option value="${esc(r.title)}">`).join("")}</datalist>`;
+    // Links made on other recipes show here too (they're stored on that recipe, so they're changed there).
+    const from = self ? allRecipes().filter((r) => r.id !== self && !ids.includes(r.id) && cleanGoesWith(r.goes_with).includes(self)) : [];
+    if (from.length) container.insertAdjacentHTML("beforeend",
+      `<p class="hint gw-from">Also linked from ${from.map((r) => `<strong>${esc(r.title)}</strong>`).join(", ")} (change ${from.length === 1 ? "it on that recipe" : "those on their own recipes"}).</p>`);
+  }
+  function addFromInput(input) {
+    const v = input.value.trim().toLowerCase();
+    if (!v) return;
+    const r = allRecipes().find((x) => x.title.toLowerCase() === v && x.id !== self);
+    if (r && !ids.includes(r.id)) { ids.push(r.id); render(); onChange(); container.querySelector(".gw-input").focus(); }
+  }
+  container.addEventListener("input", (e) => {
+    if (e.target.classList.contains("gw-input")) addFromInput(e.target); // picked from the list
+  });
+  container.addEventListener("keydown", (e) => {
+    if (e.target.classList.contains("gw-input") && e.key === "Enter") { e.preventDefault(); addFromInput(e.target); }
+  });
+  container.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-gw-remove]");
+    if (b) { ids = ids.filter((x) => x !== b.dataset.gwRemove); render(); onChange(); }
+  });
+  return {
+    get: () => ids.slice(),
+    set: (newIds, selfId = "") => { self = selfId; ids = cleanGoesWith(newIds).filter((x) => x !== selfId); render(); }
+  };
+}

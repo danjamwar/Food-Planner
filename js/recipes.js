@@ -14,6 +14,8 @@ window.RECIPES = [
     "image": {{ r.image | default: "" | jsonify }},
     "time": {{ r.time | default: "" | jsonify }},
     "serves": {{ r.serves | default: "" | jsonify }},
+    "difficulty": {{ r.difficulty | default: 0 | jsonify }},
+    "goes_with": {{ r.goes_with | jsonify }},
     "tags": {{ r.tags | jsonify }},
     "ingredients": {{ r.ingredients | jsonify }},
     "method": {{ r.content | markdownify | jsonify }}

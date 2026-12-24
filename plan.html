@@ -203,21 +203,15 @@
 
     function itemHtml(it, ticks, inHave = false) {
       const ticked = inHave || !!ticks[it.key];
-      // "Red Velvet Brownies (brownie, cheesecake)": one mention per recipe, with the parts it's for.
-      const byRecipe = [];
-      it.uses.forEach((u) => {
-        let e = byRecipe.find((x) => x.recipe === u.recipe);
-        if (!e) byRecipe.push(e = { recipe: u.recipe, parts: [] });
-        if (u.part && !e.parts.includes(u.part)) e.parts.push(u.part);
-      });
       // "or …" next to the name only when every recipe accepts the same alternative; otherwise it's shown per recipe.
       const sameAlts = it.uses.length && it.uses.every((u) => u.alts.join("|") === it.uses[0].alts.join("|")) && it.uses[0].alts.length;
       const orText = (u) => (!sameAlts && u.alts && u.alts.length ? ` <span class="ing-alt-text">(or ${u.alts.map(escapeHtml).join(" / ")})</span>` : "");
       const where = (u) => `${escapeHtml(u.recipe)}${u.part ? ` (${escapeHtml(u.part)})` : ""}${orText(u)}`;
-      const detail = it.total
-        ? `<span class="qty-total">${escapeHtml(it.total)}</span> <span class="hint">· ${byRecipe.map((e) => escapeHtml(e.recipe) + (e.parts.length ? ` (${e.parts.map(escapeHtml).join(", ")})` : "") +
-            orText(it.uses.find((u) => u.recipe === e.recipe && u.alts.length) || {})).join(", ")}</span>`
-        : it.uses.map((u) => `${u.qty ? `<span class="qty-total">${escapeHtml(u.qty)}</span> ` : ""}<span class="hint">${where(u)}</span>`).join("<br>");
+      // One recipe: "2 tbsp · Recipe". Several: a Total line, then each recipe's amount.
+      const detail = it.uses.length > 1
+        ? `<span class="shop-total">Total: <strong>${escapeHtml(it.total || "see below")}</strong></span>
+           <span class="shop-uses">${it.uses.map((u) => `<span class="shop-use"><span class="qty-total">${escapeHtml(u.qty || "—")}</span> <span class="hint">· ${where(u)}</span></span>`).join("")}</span>`
+        : it.uses.map((u) => `${u.qty ? `<span class="qty-total">${escapeHtml(u.qty)}</span> ` : ""}<span class="hint">· ${where(u)}</span>`).join("");
       const alts = sameAlts ? ` <span class="ing-alt-text">or ${it.uses[0].alts.map(escapeHtml).join(" / ")}</span>` : "";
       // Tip when the alternative is already on the list (or already ticked / a basic).
       const have = loadHave();
@@ -325,6 +319,7 @@
     };
 
     window.onPlanChanged = render;
+    window.onRecipePrefsChanged = (kind) => { if (kind === "hide") render(); };
     window.onRecipesUpdated = render;
     render();
   </script>

@@ -34,6 +34,27 @@
       <button class="tab" data-panel="pantry" role="tab">What can I make?</button>
     </div>
 
+    <!-- Filters: apply to both tabs -->
+    <section id="filters" class="filters">
+      <div class="filter-top">
+        <span class="filter-label">Filter</span>
+        <button type="button" id="fav-filter" class="chip fav-filter-chip" aria-pressed="false">♡ Favourites</button>
+        <label class="diff-filter">Difficulty
+          <select id="diff-filter">
+            <option value="">Any</option>
+            <option value="1">★ only</option>
+            <option value="2">Up to ★★</option>
+            <option value="3">Up to ★★★</option>
+            <option value="4">Up to ★★★★</option>
+          </select>
+        </label>
+        <button type="button" id="clear-filters" class="link-btn" hidden>Clear filters</button>
+        <button type="button" id="show-hidden" class="link-btn show-hidden" hidden></button>
+      </div>
+      <div id="tag-filter" class="chips tag-filter"></div>
+      <p id="filter-note" class="hint filter-note" hidden></p>
+    </section>
+
     <!-- Browse -->
     <section id="browse" class="panel">
       <input id="search" class="search" type="search" placeholder="Search recipes or ingredients…" />
@@ -79,20 +100,90 @@
     });
 
     // Browse + search
+    // ---------- Filters (tags + difficulty), shared by both tabs ----------
+    const filters = loadFilters();
+    const urlTag = new URLSearchParams(location.search).get("tag");
+    if (urlTag) { filters.tags = [urlTag.toLowerCase()]; saveFilters(filters); history.replaceState(null, "", location.pathname + location.hash); }
+    let showAllTags = false;
+    let showHidden = false; // Browse only, not remembered
+    const TAGS_SHOWN = 12;
+
+    function renderFilters() {
+      const tags = allTags();
+      const known = new Set(tags.map((t) => t.tag));
+      filters.tags = filters.tags.filter((t) => known.has(t));
+      const picked = tags.filter((t) => filters.tags.includes(t.tag));
+      const rest = tags.filter((t) => !filters.tags.includes(t.tag));
+      const visible = [...picked, ...(showAllTags ? rest : rest.slice(0, Math.max(0, TAGS_SHOWN - picked.length)))];
+      const moreTags = tags.length - visible.length;
+      document.getElementById("tag-filter").innerHTML = visible.map((t) =>
+        `<button type="button" class="chip tag-filter-chip${filters.tags.includes(t.tag) ? " selected" : ""}" data-filter-tag="${escapeHtml(t.tag)}">#${escapeHtml(t.tag)} <em>${t.n}</em></button>`).join("") +
+        (moreTags ? `<button type="button" class="link-btn more-chips" id="more-tags">+ ${moreTags} more tags</button>` : "") +
+        (showAllTags && tags.length > TAGS_SHOWN ? `<button type="button" class="link-btn more-chips" id="fewer-tags">Show fewer</button>` : "");
+      document.getElementById("diff-filter").value = filters.maxDifficulty || "";
+      const favN = favouriteCount();
+      if (filters.favOnly && !favN) filters.favOnly = false;
+      const favBtn = document.getElementById("fav-filter");
+      favBtn.classList.toggle("selected", filters.favOnly);
+      favBtn.setAttribute("aria-pressed", filters.favOnly);
+      favBtn.innerHTML = `${filters.favOnly ? "♥" : "♡"} Favourites <em>${favN}</em>`;
+      favBtn.title = favN ? "Only show your favourites" : "Tap ♡ on a recipe to add it to your favourites";
+      const hidN = hiddenCount();
+      if (!hidN) showHidden = false;
+      const hidBtn = document.getElementById("show-hidden");
+      hidBtn.hidden = !hidN;
+      hidBtn.textContent = showHidden ? `← Back to all recipes` : `Show hidden (${hidN})`;
+      const active = filters.tags.length || filters.maxDifficulty || filters.favOnly;
+      document.getElementById("clear-filters").hidden = !active;
+      const unrated = filters.maxDifficulty ? window.RECIPES.filter((r) => !r.difficulty).length : 0;
+      const note = document.getElementById("filter-note");
+      note.hidden = !unrated;
+      note.textContent = unrated ? `${unrated} recipe${unrated === 1 ? " has" : "s have"} no difficulty rating yet, so ${unrated === 1 ? "it's" : "they're"} hidden by this filter.` : "";
+    }
+    function filtersChanged() { saveFilters(filters); renderFilters(); renderBrowse(); if (typeof renderPantry === "function") renderPantry(); }
+    document.getElementById("filters").addEventListener("click", (e) => {
+      const chip = e.target.closest("[data-filter-tag]");
+      if (chip) {
+        const t = chip.dataset.filterTag;
+        filters.tags = filters.tags.includes(t) ? filters.tags.filter((x) => x !== t) : [...filters.tags, t];
+        filtersChanged();
+      } else if (e.target.id === "more-tags") { showAllTags = true; renderFilters(); }
+      else if (e.target.id === "fewer-tags") { showAllTags = false; renderFilters(); }
+      else if (e.target.id === "clear-filters") { filters.tags = []; filters.maxDifficulty = 0; filters.favOnly = false; filtersChanged(); }
+      else if (e.target.closest("#fav-filter")) {
+        if (!favouriteCount()) { showToast("You haven't got any favourites yet. Tap ♡ on a recipe to add it."); return; }
+        filters.favOnly = !filters.favOnly; filtersChanged();
+      }
+      else if (e.target.id === "show-hidden") {
+        showHidden = !showHidden; renderFilters(); renderBrowse();
+        if (showHidden) document.querySelector('.tab[data-panel="browse"]').click();
+        if (showHidden) document.getElementById("browse").scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    });
+    document.getElementById("diff-filter").addEventListener("change", (e) => { filters.maxDifficulty = Number(e.target.value) || 0; filtersChanged(); });
+    // Clicking a #tag on a card adds it to the filter.
+    window.onTagClick = (t) => {
+      if (!filters.tags.includes(t)) filters.tags.push(t);
+      filtersChanged();
+      document.getElementById("filters").scrollIntoView({ behavior: "smooth", block: "start" });
+    };
+    renderFilters();
+
     const grid = document.getElementById("recipe-grid");
     const search = document.getElementById("search");
 
     function renderBrowse() {
       const q = search.value.trim().toLowerCase();
-      const list = window.RECIPES.filter((r) =>
+      const list = window.RECIPES.filter((r) => showHidden ? isHidden(r.id) : !isHidden(r.id)).filter((r) => passesFilters(r, filters)).filter((r) =>
         !q ||
         r.title.toLowerCase().includes(q) ||
         r.tags.some((t) => t.includes(q)) ||
         r.ingredients.some((i) => i.item.toLowerCase().includes(q))
       );
-      grid.innerHTML = list.length
+      const hiddenNote = showHidden ? `<p class="hint hidden-note">Showing only your hidden recipes. Tap <strong>👁 Unhide</strong> to bring one back.</p>` : "";
+      grid.innerHTML = hiddenNote + (list.length
         ? list.map((r) => recipeCard(r)).join("")
-        : `<p class="empty">No recipes match "${escapeHtml(q)}".</p>`;
+        : `<p class="empty">No recipes match${q ? ` "${escapeHtml(q)}"` : ""}${filters.tags.length || filters.maxDifficulty || filters.favOnly ? " these filters" : ""}.</p>`);
     }
     search.addEventListener("input", renderBrowse);
     renderBrowse();
@@ -213,13 +304,14 @@
 
     function resultCard(m) {
       const ready = m.missing.length === 0;
-      const label = ready ? `✓ Ready to cook` : `Uses ${m.using.length} of yours`;
+      const star = m.mustTotal ? ` · ★ ${m.mustMatched} of ${m.mustTotal}` : "";
+      const label = (ready ? `✓ Ready to cook` : `Uses ${m.using.length} of yours`) + (m.mustTotal ? star : "") + (!ready && m.mustTotal ? ` · missing ${m.missing.length}` : "");
       const action = `<button type="button" class="btn btn-small match-action" data-plan-missing="${escapeHtml(m.recipe.id)}"${inPlan(m.recipe.id) ? " disabled" : ""}>
         ${inPlan(m.recipe.id) ? "✓ In your plan" : ready ? "＋ Add to plan" : `＋ Plan &amp; shop for ${m.missing.length} missing`}</button>`;
       return recipeCard(m.recipe, { label, shared: m.usingToday, pantry: m.usingPantry, missing: m.missing.map(ingredientLabel), action });
     }
 
-    function currentMatches() { return whatCanIMake(today, { pantry, must }); }
+    function currentMatches() { return whatCanIMake(today, { pantry, must }).filter((m) => passesFilters(m.recipe, filters)); }
 
     // Floating "See N recipes ↓" button while the results are off screen (mainly for phones).
     const jump = document.getElementById("jump-results");
@@ -243,19 +335,29 @@
       const matches = currentMatches();
       matchCount = matches.length; updateJump();
       const names = new Map(ingredientChoices().map((c) => [c.key, c.name]));
-      const mustNote = must.size ? `<p class="must-note">★ Only recipes with <strong>${[...must].map((k) => escapeHtml(names.get(k) || k)).join("</strong> and <strong>")}</strong>.</p>` : "";
+      const mustNames = [...must].map((k) => escapeHtml(names.get(k) || k));
+      const mustNote = must.size ? `<p class="must-note">★ Recipes using the most of <strong>${mustNames.join("</strong>, <strong>")}</strong> come first, fewest missing first within each group.</p>` : "";
       const pantryOnly = !today.size ? `<p class="must-note">Showing what you can make from your pantry alone. Tick what you have today to narrow it down.</p>` : "";
-      if (!matches.length) { results.innerHTML = mustNote + pantryOnly + `<p class="empty">No recipes match. Try removing a ★ or ticking more.</p>`; return; }
-      const groups = [
+      if (!matches.length) { results.innerHTML = mustNote + pantryOnly + `<p class="empty">No recipes match. Try ticking more${filters.tags.length || filters.maxDifficulty ? " or clearing the filters" : ""}.</p>`; return; }
+      // With ★ items: group by how many ★ items each recipe uses. Otherwise: by how much is missing.
+      const n = must.size;
+      const groups = n ? Array.from({ length: n + 1 }, (_, i) => n - i).map((k) => ({
+        id: "s" + k,
+        title: k === n ? (n === 1 ? `Uses ★ ${mustNames[0]}` : `Uses all ${n} ★ items`) : k === 0 ? `Uses none of the ★ items` : `Uses ${k} of ${n} ★ items`,
+        list: matches.filter((m) => m.mustMatched === k),
+        collapsible: k < n
+      })).filter((g) => g.list.length) : [
         { id: "0", title: "Ready to cook", list: matches.filter((m) => m.missing.length === 0) },
         { id: "1", title: "Missing 1 ingredient", list: matches.filter((m) => m.missing.length === 1) },
         { id: "2", title: "Missing 2 ingredients", list: matches.filter((m) => m.missing.length === 2) },
         { id: "3", title: "Missing 3 or more", list: matches.filter((m) => m.missing.length >= 3), collapsible: true }
       ].filter((g) => g.list.length);
+      // Under ★ grouping, the first group shows everything; the others start with 6.
       results.innerHTML = mustNote + pantryOnly + groups.map((g) => {
         const limit = g.collapsible && !shownGroups.has(g.id) ? 6 : Infinity;
         return `
           <h2 class="result-head result-${g.id}">${g.title} <span class="count-pill">${g.list.length}</span></h2>
+          ${g.id.startsWith("s") ? `<p class="hint group-hint">${g.list.filter((m) => !m.missing.length).length} ready to cook · fewest missing first</p>` : ""}
           <div class="grid">${g.list.slice(0, limit).map(resultCard).join("")}</div>
           ${g.list.length > limit ? `<button type="button" class="link-btn show-more" data-show="${g.id}">Show ${g.list.length - limit} more</button>` : ""}`;
       }).join("");
@@ -286,6 +388,11 @@
     renderPantry();
 
     // Redraw after "Check for updates"
+    // Something was favourited or hidden: redraw the lists (favourites just update their buttons unless filtering by them).
+    window.onRecipePrefsChanged = (kind) => {
+      renderFilters();
+      if (kind === "hide" || filters.favOnly) { renderBrowse(); renderPantry(); }
+    };
     window.onRecipesUpdated = () => { renderBrowse(); renderPicker(); renderTicksBar(); renderPantry(); };
   </script>
 </body>

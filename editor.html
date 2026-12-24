@@ -91,6 +91,15 @@
             </label>
           </div>
 
+          <div class="form-row">
+            <label class="field">Difficulty
+              <select name="difficulty" class="difficulty-select"></select>
+            </label>
+            <div class="field grow">Goes well with <span class="hint">(sides, sauces, desserts… linked both ways)</span>
+              <div id="goes-with" class="goes-with"></div>
+            </div>
+          </div>
+
           <fieldset>
             <legend>Ingredients *</legend>
             <p class="hint">Use simple names (e.g. "garlic") and pick from the suggestions so matching works. Click <strong>⋯</strong> to say which <strong>part</strong> of the recipe it's for (e.g. sauce), an <strong>or</strong> alternative, or a <strong>note</strong>. Drag <strong>⋮⋮</strong> or use ▲▼ to reorder (or <kbd>Alt</kbd>+<kbd>↑</kbd>/<kbd>↓</kbd> while typing).</p>
@@ -392,6 +401,10 @@
 
     $("add-row").onclick = () => { addRow(); rows.lastChild.querySelector("input").focus(); };
 
+    // "Goes well with" picker (recipes from the folder; links are shown both ways on the website)
+    const goesWith = setupGoesWith($("goes-with"),
+      () => recipes.filter((r) => r.data).map((r) => ({ id: r.id, title: r.data.title, goes_with: r.data.goes_with })), () => setDirty(true));
+
     function fillForm(d) {
       form.reset();
       field("title").value = d.title || "";
@@ -399,6 +412,8 @@
       field("time").value = d.time || "";
       field("serves").value = d.serves || "";
       field("tags").value = (d.tags || []).join(", ");
+      field("difficulty").innerHTML = difficultyOptionsHtml(d.difficulty);
+      goesWith.set(d.goes_with || [], current && !current.isNew ? current.id : "");
       field("steps").value = (d.steps || []).join("\n");
       currentImage = ""; field("image").value = "";
       if (/^https?:/i.test(d.image || "")) field("image").value = d.image;
@@ -531,6 +546,8 @@
         time: Number(field("time").value),
         serves: Number(field("serves").value),
         tags: field("tags").value.split(",").map(norm).filter(Boolean),
+        difficulty: cleanDifficulty(field("difficulty").value),
+        goes_with: goesWith.get(),
         ingredients, steps,
         extra: current.data.extra || {}
       };

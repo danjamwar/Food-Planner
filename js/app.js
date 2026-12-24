@@ -106,7 +106,9 @@ if (!Array.isArray(window.RECIPES)) {
 function normaliseRecipe(r) {
   return {
     ...r,
-    tags: r.tags || [],
+    tags: (r.tags || []).map((t) => String(t).trim().toLowerCase()).filter(Boolean),
+    difficulty: cleanDifficulty(r.difficulty),
+    goes_with: cleanGoesWith(r.goes_with),
     ingredients: (r.ingredients || []).map(cleanIngredient)
   };
 }
@@ -160,7 +162,7 @@ function updateSummary({ added, updated, removed }) {
   return `Recipes refreshed (${parts.join(" · ")}).`;
 }
 
-function showToast(message, isError = false) {
+function showToast(message, isError = false, action = null) {
   let toast = document.getElementById("toast");
   if (!toast) {
     toast = Object.assign(document.createElement("div"), { id: "toast", className: "toast" });
@@ -168,6 +170,11 @@ function showToast(message, isError = false) {
     document.body.appendChild(toast);
   }
   toast.textContent = message;
+  if (action) {
+    const b = Object.assign(document.createElement("button"), { type: "button", className: "toast-action", textContent: action.label });
+    b.addEventListener("click", () => { toast.classList.remove("show"); action.run(); });
+    toast.appendChild(b);
+  }
   toast.classList.toggle("toast-error", isError);
   toast.classList.add("show");
   clearTimeout(showToast.timer);
@@ -287,7 +294,7 @@ function ingredientChoices() {
 function similarRecipes(recipe) {
   const w = ingredientWeights();
   const base = matchKeys(recipe);
-  return window.RECIPES.filter((r) => r.id !== recipe.id)
+  return visibleRecipes().filter((r) => r.id !== recipe.id)
     .map((r) => {
       const other = matchKeys(r);
       const shared = [...base.keys()].filter((k) => other.has(k)).sort((a, b) => w(b) - w(a));
@@ -334,7 +341,8 @@ function whatCanIMake(today, { pantry = new Set(), must = new Set() } = {}) {
     return parts.length > 0 && parts.every((p) => isStaple(p) || find(p));
   };
   const listHadAny = (name) => listHad(name, (p) => inToday(p) || inPantry(p));
-  return window.RECIPES.map((r) => {
+  const favs = readIdSet(FAV_KEY);
+  return visibleRecipes().map((r) => {
     const needed = [], missing = [], usingToday = [], usingPantry = [], seen = new Set();
     r.ingredients.forEach((i) => {
       const name = i.item.trim();
@@ -356,24 +364,137 @@ function whatCanIMake(today, { pantry = new Set(), must = new Set() } = {}) {
         missing.push(parts.length && lacking.length ? { ...i, item: lacking.join(", ") } : i);
       }
     });
-    const hasMust = mustList.every((m) => r.ingredients.some((i) => optionsOf(i).some((n) =>
-      ingKey(n) === ingKey(m) || (typeof TIDY !== "undefined" && TIDY.sameFamily(m, n)))));
+    // ★ items: how many this recipe uses (recipes with more come first; none are hidden).
+    const mustMatched = mustList.filter((m) => r.ingredients.some((i) => optionsOf(i).some((n) =>
+      ingKey(n) === ingKey(m) || (typeof TIDY !== "undefined" && TIDY.sameFamily(m, n))))).length;
     return { recipe: r, needed: needed.length, missing, usingToday, usingPantry,
-             using: [...usingToday, ...usingPantry], hasMust };
+             using: [...usingToday, ...usingPantry], mustMatched, mustTotal: mustList.length };
   })
-    .filter((m) => m.hasMust && (anyToday ? m.usingToday.length > 0 : m.usingPantry.length > 0))
-    .sort((a, b) => a.missing.length - b.missing.length || b.usingToday.length - a.usingToday.length ||
+    .filter((m) => (anyToday ? m.usingToday.length > 0 : m.usingPantry.length > 0))
+    .sort((a, b) => b.mustMatched - a.mustMatched || a.missing.length - b.missing.length ||
+      (favs.has(b.recipe.id) ? 1 : 0) - (favs.has(a.recipe.id) ? 1 : 0) || b.usingToday.length - a.usingToday.length ||
       b.using.length - a.using.length || a.needed - b.needed);
 }
 
 // "coconut milk", "feta or goats cheese"
 const ingredientLabel = (i) => i.item.trim().toLowerCase() + (i.or ? ` or ${i.or}` : "");
 
+// Difficulty as stars: ★★★☆☆ (only when rated).
+function difficultyHtml(r) {
+  const n = cleanDifficulty(r.difficulty);
+  return n ? `<span class="difficulty-wrap" title="Difficulty ${n} of 5: ${DIFFICULTY_LABELS[n]}">Difficulty <span class="difficulty" aria-label="${n} of 5">${difficultyStars(n)}</span></span>` : "";
+}
+
+// Clickable tag chips (filter the recipe list when clicked).
+function tagChipsHtml(r, max = 4) {
+  const tags = (r.tags || []).slice(0, max);
+  return tags.length ? `<div class="card-tags">${tags.map((t) => `<button type="button" class="tag-chip" data-tag="${escapeHtml(t)}">#${escapeHtml(t)}</button>`).join("")}</div>` : "";
+}
+
+// Clicking a tag: the home page filters by it (window.onTagClick); other pages go to the home page.
+document.addEventListener("click", (e) => {
+  const t = e.target.closest("[data-tag]");
+  if (!t) return;
+  e.preventDefault(); e.stopPropagation();
+  if (typeof window.onTagClick === "function") window.onTagClick(t.dataset.tag);
+  else location.href = `index.html?tag=${encodeURIComponent(t.dataset.tag)}`;
+});
+
+// ---------- Favourites ♥ and hidden recipes (saved on this device) ----------
+const FAV_KEY = "foodPlanner.favourites";
+const HIDDEN_KEY = "foodPlanner.hidden";
+function readIdSet(key) { try { return new Set(JSON.parse(localStorage.getItem(key)) || []); } catch { return new Set(); } }
+function writeIdSet(key, set) { try { localStorage.setItem(key, JSON.stringify([...set])); } catch {} }
+function isFavourite(id) { return readIdSet(FAV_KEY).has(id); }
+function isHidden(id) { return readIdSet(HIDDEN_KEY).has(id); }
+function favouriteCount() { const f = readIdSet(FAV_KEY); return window.RECIPES.filter((r) => f.has(r.id)).length; }
+function hiddenCount() { const h = readIdSet(HIDDEN_KEY); return window.RECIPES.filter((r) => h.has(r.id)).length; }
+function toggleIdIn(key, id, on) {
+  const set = readIdSet(key);
+  if (on === undefined) on = !set.has(id);
+  on ? set.add(id) : set.delete(id);
+  writeIdSet(key, set);
+  return on;
+}
+// Recipes that aren't hidden (used for similar recipes, What can I make and plan suggestions).
+function visibleRecipes() { const h = readIdSet(HIDDEN_KEY); return window.RECIPES.filter((r) => !h.has(r.id)); }
+
+function favButton(id, big = false) {
+  const on = isFavourite(id);
+  return `<button type="button" class="fav-btn${on ? " in" : ""}${big ? " fav-btn-big" : ""}" data-fav="${escapeHtml(id)}" aria-pressed="${on}" title="${on ? "Remove from favourites" : "Add to favourites"}">${on ? "♥" : "♡"}${big ? (on ? " Favourite" : " Favourite") : ""}</button>`;
+}
+function hideButton(id, big = false) {
+  const on = isHidden(id);
+  return `<button type="button" class="hide-btn${big ? " btn btn-secondary" : ""}" data-hide="${escapeHtml(id)}" title="${on ? "Show this recipe again" : "Hide this recipe (you can show hidden recipes again from the home page)"}">${on ? "👁 Unhide" : (big ? "🚫 Hide recipe" : "Hide")}</button>`;
+}
+function updateFavButtons() {
+  document.querySelectorAll("[data-fav]").forEach((b) => {
+    const on = isFavourite(b.dataset.fav), big = b.classList.contains("fav-btn-big");
+    b.classList.toggle("in", on); b.setAttribute("aria-pressed", on);
+    b.textContent = (on ? "♥" : "♡") + (big ? " Favourite" : "");
+    b.title = on ? "Remove from favourites" : "Add to favourites";
+  });
+}
+// Pages can set window.onRecipePrefsChanged to redraw lists when something is hidden/unhidden or favourited.
+function prefsChanged(kind) {
+  updateFavButtons();
+  if (typeof window.onRecipePrefsChanged === "function") window.onRecipePrefsChanged(kind);
+}
+document.addEventListener("click", (e) => {
+  const fav = e.target.closest("[data-fav]");
+  const hide = e.target.closest("[data-hide]");
+  if (!fav && !hide) return;
+  e.preventDefault(); e.stopPropagation();
+  const id = (fav || hide).dataset.fav || (fav || hide).dataset.hide;
+  const r = getRecipe(id); const name = r ? r.title : "Recipe";
+  if (fav) {
+    const on = toggleIdIn(FAV_KEY, id);
+    showToast(on ? `♥ Added ${name} to your favourites.` : `Removed ${name} from your favourites.`);
+    prefsChanged("fav");
+  } else {
+    const on = toggleIdIn(HIDDEN_KEY, id);
+    showToast(on ? `Hid ${name}. It won't show up in lists on this device.` : `${name} is showing again.`, false,
+      { label: "Undo", run: () => { toggleIdIn(HIDDEN_KEY, id, !on); showToast(on ? `${name} is showing again.` : `Hid ${name}.`); prefsChanged("hide"); } });
+    prefsChanged("hide");
+  }
+});
+
+// ---------- "Goes well with" (links work both ways) ----------
+// Recipes this one links to, then recipes that link to this one. Hidden or missing recipes are left out.
+function goesWithFor(r) {
+  const hidden = readIdSet(HIDDEN_KEY);
+  const ids = [...(r.goes_with || [])];
+  window.RECIPES.forEach((o) => { if (o.id !== r.id && (o.goes_with || []).includes(r.id)) ids.push(o.id); });
+  return [...new Set(ids)].filter((id) => id !== r.id && !hidden.has(id)).map(getRecipe).filter(Boolean);
+}
+
+// ---------- Filters shared by Browse and What can I make (saved on this device) ----------
+const FILTERS_KEY = "foodPlanner.filters";
+function loadFilters() {
+  try { const f = JSON.parse(localStorage.getItem(FILTERS_KEY)) || {}; return { tags: f.tags || [], maxDifficulty: Number(f.maxDifficulty) || 0, favOnly: !!f.favOnly }; }
+  catch { return { tags: [], maxDifficulty: 0, favOnly: false }; }
+}
+function saveFilters(f) { try { localStorage.setItem(FILTERS_KEY, JSON.stringify(f)); } catch {} }
+// Recipe has every chosen tag, and is rated at or below the chosen difficulty.
+function passesFilters(r, f) {
+  if (f.tags.length && !f.tags.every((t) => r.tags.includes(t))) return false;
+  if (f.maxDifficulty && !(r.difficulty && r.difficulty <= f.maxDifficulty)) return false;
+  if (f.favOnly && !isFavourite(r.id)) return false;
+  return true;
+}
+// All tags with how many recipes use them, most used first.
+function allTags() {
+  const count = {};
+  window.RECIPES.forEach((r) => r.tags.forEach((t) => { count[t] = (count[t] || 0) + 1; }));
+  return Object.entries(count).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([tag, n]) => ({ tag, n }));
+}
+
 // "⏱ 30 min · 👥 Serves 4", leaving out whichever isn't filled in.
 function recipeMeta(r) {
   const parts = [];
   if (Number(r.time) > 0) parts.push(`⏱ ${Number(r.time)} min`);
   if (Number(r.serves) > 0) parts.push(`👥 Serves ${Number(r.serves)}`);
+  if (r.difficulty) parts.push(difficultyHtml(r));
   return parts.length ? `<div class="meta">${parts.join(" · ")}</div>` : "";
 }
 
@@ -438,13 +559,15 @@ function recipeCard(r, match) {
     : "";
   const href = `recipe.html?id=${encodeURIComponent(r.id)}`;
   return `
-    <article class="card">
+    <article class="card${isHidden(r.id) ? " is-hidden" : ""}${isFavourite(r.id) ? " is-fav" : ""}">
       ${imageSrc(r) ? `<img class="card-img" src="${escapeHtml(imageSrc(r))}" alt="" loading="lazy" />` : ""}
       <div class="card-body">
         <h3><a class="card-link" href="${href}">${escapeHtml(r.title)}</a></h3>
         <p>${escapeHtml(r.description)}</p>
         ${recipeMeta(r)}
+        ${tagChipsHtml(r)}
         ${matchHtml}
+        <div class="card-actions">${favButton(r.id)}${hideButton(r.id)}</div>
       </div>
       ${typeof planButton === "function" ? planButton(r.id) : ""}
     </article>`;

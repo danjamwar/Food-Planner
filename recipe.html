@@ -33,9 +33,16 @@
   <script src="js/ingredient-types.js?v={{ site.time | date: "%s" }}"></script>
   <script src="js/app.js?v={{ site.time | date: "%s" }}"></script>
   <script src="js/plan.js?v={{ site.time | date: "%s" }}"></script>
+  <script src="js/cook.js?v={{ site.time | date: "%s" }}"></script>
   <script>
     const root = document.getElementById("recipe-root");
     const id = new URLSearchParams(location.search).get("id");
+
+    // "＋ Add all to the meal plan": this recipe plus everything it goes with, if any aren't planned yet.
+    function planAllButton(r) {
+      const n = [r, ...goesWithFor(r)].filter((g) => !inPlan(g.id)).length;
+      return n ? `<button type="button" class="btn btn-secondary plan-all" id="plan-all-goes">＋ Add all to meal plan <span class="hint">(${n} new)</span></button>` : `<span class="hint plan-all-done">✓ All in your meal plan</span>`;
+    }
 
     function render() {
     const r = id && getRecipe(id);
@@ -45,7 +52,9 @@
         <p class="empty">Sorry, we couldn't find that recipe.</p>`;
     } else {
       document.title = `${r.title} · Food Planner`;
-      const similar = similarRecipes(r);
+      const goes = goesWithFor(r);
+      const goesIds = new Set(goes.map((g) => g.id));
+      const similar = similarRecipes(r).filter((m) => !goesIds.has(m.recipe.id));
 
       root.innerHTML = `
         <a class="back" href="index.html">← All recipes</a>
@@ -56,12 +65,17 @@
             <h1>${escapeHtml(r.title)}${r.custom ? `<span class="badge" title="Only saved in this browser. Use Add to GitHub on the Add recipe page to share it.">Saved in this browser</span>` : ""}</h1>
             <p>${escapeHtml(r.description)}</p>
             ${recipeMeta(r)}
-            <div class="chips">${r.tags.map((t) => `<span class="chip">${escapeHtml(t)}</span>`).join("")}</div>
+            ${tagChipsHtml(r, 99)}
+            ${goes.length ? `<p class="goes-line">🔗 Goes well with ${goes.map((g) => `<a href="recipe.html?id=${encodeURIComponent(g.id)}">${escapeHtml(g.title)}</a>`).join(", ")}</p>` : ""}
           </div>
           <div class="hero-actions">
+            <button type="button" class="btn cook-btn" data-cook="${escapeHtml(r.id)}">👩‍🍳 Start cooking</button>
             ${planButton(r.id, true)}
+            ${favButton(r.id, true)}
             <a class="btn btn-secondary edit-btn" href="add.html?edit=${encodeURIComponent(r.id)}">✎ Edit recipe</a>
+            ${hideButton(r.id, true)}
           </div>
+          ${isHidden(r.id) ? `<p class="hidden-banner">🚫 You've hidden this recipe, so it doesn't show in lists on this device.</p>` : ""}
         </section>
 
         <div class="recipe-layout">
@@ -76,6 +90,15 @@
               : `<ol class="steps">${(r.steps || []).map((s) => `<li>${escapeHtml(s)}</li>`).join("")}</ol>`}
           </div>
         </div>
+
+        ${goes.length ? `
+        <section id="goes-with-section" class="goes-section">
+          <div class="section-head">
+            <h2 class="section-title">🔗 Goes well with</h2>
+            ${planAllButton(r)}
+          </div>
+          <div class="grid">${goes.map((g) => recipeCard(g)).join("")}</div>
+        </section>` : ""}
 
         <h2 class="section-title">Recipes with similar ingredients</h2>
         <div class="grid">
@@ -106,7 +129,26 @@
       }
     }
     safeRender();
+    // Reopen cooking mode if the page reloaded while cooking (phones sometimes do this).
+    if (location.hash === "#cook" && id && getRecipe(id)) { history.replaceState(null, "", location.pathname + location.search); window.cookingMode.open(getRecipe(id)); }
     window.onRecipesUpdated = safeRender; // redraw after "Check for updates"
+    window.onRecipePrefsChanged = (kind) => { if (kind === "hide") safeRender(); };
+    // Plan changed: refresh the "add all to plan" button (shown once this recipe is in the plan).
+    window.onPlanChanged = () => {
+      const r = getRecipe(id); if (!r) return;
+      const head = document.querySelector("#goes-with-section .section-head");
+      if (!head) return;
+      const old = document.getElementById("plan-all-goes"); if (old) old.remove();
+      head.insertAdjacentHTML("beforeend", planAllButton(r));
+    };
+    document.addEventListener("click", (e) => {
+      if (e.target.id !== "plan-all-goes") return;
+      const r = getRecipe(id);
+      const add = [r, ...goesWithFor(r)].filter((g) => !inPlan(g.id));
+      savePlan([...loadPlan(), ...add.map((g) => g.id)]);
+      showToast(`Added ${add.map((g) => g.title).join(", ")} to your meal plan.`);
+      window.onPlanChanged();
+    });
   </script>
 </body>
 </html>

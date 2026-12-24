@@ -18,6 +18,8 @@ image: images/beef-tacos.jpg   # optional
 time: 30          # minutes (optional)
 serves: 4         # optional
 tags: [mexican, beef, family]
+difficulty: 2            # optional, 1 (very easy) to 5 (very hard)
+goes_with: ["guacamole"] # optional, ids (file names) of recipes that go well with it
 ingredients:
   - { item: beef mince, qty: 500 g }
   - { item: onion,      qty: "1, diced" }
@@ -42,9 +44,19 @@ ingredients:
 - **`image`** is optional. Photos live in the `images` folder and are named after the recipe (`images/beef-tacos.jpg`). A full web link works too. Recipes without one just show no picture.
 - **Adding new fields is fine**, e.g. `cuisine: Italian` or `image: images/tacos.jpg`. Recipes without the field still work. A page just needs updating to show it.
 
+## Goes well with
+
+`goes_with: ["fried-rice"]` links recipes. Links show both ways (`goesWithFor()` in `js/app.js`): the recipe page lists linked recipes under the tags and in a "🔗 Goes well with" section with **＋ Add all to meal plan**. The edit forms show "Also linked from …" for links stored on the other recipe. Hidden recipes are left out.
+
+## Cooking mode and phones
+
+On a recipe page, **👩‍🍳 Start cooking** (`js/cook.js`) opens a full-screen view: tick-off ingredients, one step at a time (Next/Back, swipe, arrow keys) or all steps, text size A−/A+, and the Screen Wake Lock API to keep the screen on (re-taken when you come back to the tab). Steps come from the numbered list in the recipe body; `##` headings in the body label the steps under them. Ticks are saved per device (`foodPlanner.cooking`) and the page reopens cooking mode after a reload (`#cook`).
+
+The website's add/edit form (`add.html`) is laid out for phones: stacked ingredient cards with ▲▼ reorder, 16px inputs (no iPhone zoom), a sticky Save bar and a method box that grows as you type.
+
 ## Meal plan and shopping list
 
-Click **＋ Plan** on recipes, then open **Meal plan** (`plan.html`). It shows your meals, suggests recipes that reuse what you're buying, and builds a combined shopping list with tick-off boxes (made for phones). **Send to your phone** gives a QR code and a link (`plan.html#plan=id1,id2`) that opens the same plan on another device. The plan and ticks are stored in the browser.
+Click **＋ Plan** on recipes, then open **Meal plan** (`plan.html`). It shows your meals, suggests recipes that reuse what you're buying, and builds a combined shopping list with tick-off boxes (made for phones). Items used by several recipes show a **Total** plus each recipe's amount; totals convert Australian measures (tsp 5 ml, tbsp 20 ml, cup 250 ml, g/kg). **Send to your phone** gives a QR code and a link (`plan.html#plan=id1,id2`) that opens the same plan on another device. The plan and ticks are stored in the browser.
 
 ## What can I make?
 
@@ -52,7 +64,9 @@ The home page's **What can I make?** tab: tick what you have and recipes are gro
 
 - **Grouped by type:** chips are grouped into Protein, Veg & fruit, Dairy & eggs, Carbs & bread, Sauces & condiments, Spices & herbs, Baking & sweet, Other and Equipment, most-used first (`js/ingredient-types.js` guesses the type from the name). Corrections live in `_data/ingredient_types.yml` (`name: Type`), which the offline editor's Ingredients tab writes for you.
 - **🏠 My pantry:** things you nearly always have; always counted (saved per device).
-- **★ Must include:** click ☆ next to a ticked ingredient to only see recipes with it.
+- **★ Must include:** click ☆ next to a ticked ingredient to put recipes with it first. Results are grouped by how many ★ items they use (all, then fewer), fewest missing first in each group, so nothing disappears just because no recipe has every ★ item.
+- **Favourites ♥ and hidden recipes:** ♡ on cards and recipe pages; the ♡ Favourites filter shows only favourites, and favourites win ties in What can I make. Hide removes a recipe from Browse, What can I make, similar recipes and plan suggestions; "Show hidden (N)" brings it back. Both are stored per device (`foodPlanner.favourites`, `foodPlanner.hidden`).
+- **Filters:** tags (click any #tag, or pick in the filter bar; several tags = recipes with all of them) and a maximum difficulty. They apply to Browse and What can I make and are saved per device.
 - **Equipment** (toothpicks, alfoil, skewers, baking paper…) is its own type: it never counts as missing and goes in "Basics & equipment" on the shopping list.
 - **Combined items** like "salt, pepper and cayenne" count as had when you have every part; only the missing parts are named.
 - On phones each section shows 6 chips, and a floating "See N recipes ↓" button jumps to the results.
@@ -115,6 +129,7 @@ js/github.js   Saving straight to GitHub (token, one-commit upload)
 js/recipe-file.js  Reading/writing recipe files and resizing photos (site + editor)
 js/ingredient-tidy.js  Ingredient name keys (matching), duplicate suggestions + renaming (editor)
 js/plan.js     Meal plan storage, plan buttons, shopping list
+js/cook.js     Cooking mode (recipe page)
 js/ingredient-types.js  Ingredient sections for "What can I make?" (+ _data/ingredient_types.yml corrections)
 js/vendor/qrcode.js  QR codes for "Send to your phone" (MIT)
 js/vendor/     js-yaml (reads recipe files in the offline editor)

@@ -80,19 +80,38 @@ document.addEventListener("DOMContentLoaded", updatePlanUI);
 
 // ---------- Shopping list ----------
 const FRACTIONS = { "½": 0.5, "¼": 0.25, "¾": 0.75, "⅓": 1 / 3, "⅔": 2 / 3, "⅛": 0.125 };
+// Volumes in ml (Australian measures: 1 tbsp = 20 ml, 1 cup = 250 ml), weights in g.
+const VOLUME = { tsp: 5, tbsp: 20, cup: 250, ml: 1, l: 1000 };
+const WEIGHT = { g: 1, kg: 1000 };
 const UNIT_ALIASES = {
-  g: "g", gram: "g", grams: "g", kg: "kg", ml: "ml", l: "l", litre: "l", litres: "l", liter: "l", liters: "l",
-  tsp: "tsp", teaspoon: "tsp", teaspoons: "tsp", tbsp: "tbsp", tablespoon: "tbsp", tablespoons: "tbsp",
-  cup: "cup", cups: "cup", clove: "clove", cloves: "clove", can: "can", cans: "can", tin: "tin", tins: "tin"
+  gram: "g", grams: "g", gm: "g", kilogram: "kg", kilograms: "kg", kgs: "kg",
+  millilitre: "ml", millilitres: "ml", milliliter: "ml", milliliters: "ml", mls: "ml",
+  litre: "l", litres: "l", liter: "l", liters: "l",
+  teaspoon: "tsp", teaspoons: "tsp", tsps: "tsp", tablespoon: "tbsp", tablespoons: "tbsp", tbsps: "tbsp", tbs: "tbsp",
+  cups: "cup", cloves: "clove", cans: "can", tins: "tin", handfuls: "handful", heads: "head", bunches: "bunch",
+  sheets: "sheet", slices: "slice", sticks: "stick", pinches: "pinch", punnets: "punnet", blocks: "block", packets: "packet"
 };
+const NO_PLURAL = new Set(["g", "kg", "ml", "l", "tsp", "tbsp"]);
 
-// "1½ tbsp" -> { n: 1.5, unit: "tbsp" }. Returns null for anything else ("to taste", "1, diced", "1–2 tbsp").
-function parseQty(q) {
-  const m = String(q).trim().toLowerCase().match(/^(\d+(?:\.\d+)?)?\s*([½¼¾⅓⅔⅛])?\s*([a-z]+)?$/);
+function readNumber(str) {
+  const m = String(str).match(/^(\d+(?:\.\d+)?)?\s*([½¼¾⅓⅔⅛])?$/);
   if (!m || (!m[1] && !m[2])) return null;
-  const unit = m[3] ? UNIT_ALIASES[m[3]] : "";
-  if (m[3] && !unit) return null;
-  return { n: (m[1] ? parseFloat(m[1]) : 0) + (m[2] ? FRACTIONS[m[2]] : 0), unit };
+  return (m[1] ? parseFloat(m[1]) : 0) + (m[2] ? FRACTIONS[m[2]] : 0);
+}
+
+// "1–2 tbsp" -> { lo: 1, hi: 2, unit: "tbsp" }; "250 g, softened" -> 250 g; "3" -> count.
+// Returns null for things like "to taste" or "a handful".
+function parseAmount(q) {
+  let s = String(q).trim().toLowerCase().split(",")[0].replace(/\(.*?\)/g, "").trim();
+  const m = s.match(/^([\d.]+\s*[½¼¾⅓⅔⅛]?|[½¼¾⅓⅔⅛])(?:\s*(?:–|-|to)\s*([\d.]+\s*[½¼¾⅓⅔⅛]?|[½¼¾⅓⅔⅛]))?\s*([a-z][a-z ]*)?$/);
+  if (!m) return null;
+  const lo = readNumber(m[1].replace(/\s+/g, "")), hi = m[2] ? readNumber(m[2].replace(/\s+/g, "")) : lo;
+  if (lo === null || hi === null) return null;
+  let unit = (m[3] || "").trim().split(/\s+/).slice(0, 2).join(" ");
+  if (UNIT_ALIASES[unit]) unit = UNIT_ALIASES[unit];
+  else if (unit && !unit.includes(" ") && unit.length > 3 && unit.endsWith("s")) unit = unit.slice(0, -1);
+  else if (unit.includes(" ")) { const w = unit.split(" "); const last = UNIT_ALIASES[w[1]] || w[1].replace(/s$/, ""); unit = `${w[0]} ${last}`; }
+  return { lo, hi, unit };
 }
 
 function formatNumber(n) {
@@ -103,17 +122,40 @@ function formatNumber(n) {
   if (frac) return (whole ? whole : "") + frac[0];
   return String(Math.round(n * 100) / 100);
 }
+const quarter = (n) => Math.round(n * 4) / 4 || n;
+const range = (lo, hi, f = formatNumber) => (Math.abs(lo - hi) < 1e-9 ? f(lo) : `${f(lo)}–${f(hi)}`);
+const withUnit = (text, n, unit) => (unit ? `${text} ${unit}${n > 1 && !NO_PLURAL.has(unit) ? "s" : ""}` : text);
 
-// Add up quantities when they're all simple amounts in the same unit ("1 tbsp" + "2 tbsp" = "3 tbsp").
-function combineQty(qtys) {
-  const filled = qtys.filter((q) => q.trim());
-  if (filled.length < 2) return null;
-  const parsed = filled.map(parseQty);
-  if (parsed.some((p) => !p) || new Set(parsed.map((p) => p.unit)).size !== 1) return null;
-  const total = parsed.reduce((s, p) => s + p.n, 0);
-  const unit = parsed[0].unit;
-  const plural = unit && total > 1 && ["cup", "clove", "can", "tin"].includes(unit) ? "s" : "";
-  return `${formatNumber(total)}${unit ? " " + unit + plural : ""}`;
+// Total of several amounts, e.g. ["1 tbsp", "2 tsp", "to taste"] -> "1½ tbsp, plus to taste".
+// Metric is added up (g/kg, ml/L). Spoons and cups are added up when they're mixed
+// (Australian measures). Different kinds of amount are joined: "4 cloves + 2 tbsp".
+function totalQty(qtys) {
+  const groups = new Map(); // kind -> { lo, hi, units:Set }
+  const other = [];
+  qtys.map((q) => String(q || "").trim()).filter(Boolean).forEach((q) => {
+    const a = parseAmount(q);
+    if (!a) { if (!other.includes(q.toLowerCase())) other.push(q.toLowerCase()); return; }
+    let kind = "u:" + a.unit, f = 1;
+    if (VOLUME[a.unit]) { kind = "volume"; f = VOLUME[a.unit]; }
+    else if (WEIGHT[a.unit]) { kind = "weight"; f = WEIGHT[a.unit]; }
+    const g = groups.get(kind) || { lo: 0, hi: 0, units: new Set(), unit: a.unit };
+    g.lo += a.lo * f; g.hi += a.hi * f; g.units.add(a.unit);
+    groups.set(kind, g);
+  });
+  const parts = [...groups.entries()].map(([kind, g]) => {
+    if (kind === "weight") return g.hi >= 1000 ? `${range(g.lo / 1000, g.hi / 1000)} kg` : `${range(g.lo, g.hi)} g`;
+    if (kind === "volume") {
+      const u = [...g.units];
+      if (u.length === 1) return withUnit(range(g.lo / VOLUME[u[0]], g.hi / VOLUME[u[0]]), g.hi / VOLUME[u[0]], u[0]);
+      if (u.includes("ml") || u.includes("l")) return g.hi >= 1000 ? `${range(g.lo / 1000, g.hi / 1000)} L` : `${range(g.lo, g.hi)} ml`;
+      const unit = u.includes("cup") && g.hi >= 62.5 ? "cup" : g.hi >= 20 ? "tbsp" : "tsp";
+      const lo = quarter(g.lo / VOLUME[unit]), hi = quarter(g.hi / VOLUME[unit]);
+      return withUnit(range(lo, hi), hi, unit);
+    }
+    return withUnit(range(g.lo, g.hi), g.hi, g.unit);
+  });
+  if (!parts.length) return other.join(", ");
+  return parts.join(" + ") + (other.length ? `, plus ${other.join(", ")}` : "");
 }
 
 // recipes -> { toBuy: [...], basics: [...] }, each item { key, name, uses: [{ qty, recipe }], total }
@@ -133,7 +175,7 @@ function buildShoppingList(recipes) {
       if (i.or && !it.alts.includes(i.or)) it.alts.push(i.or);
     });
   });
-  const list = [...items.values()].map((it) => ({ ...it, total: combineQty(it.uses.map((u) => u.qty)),
+  const list = [...items.values()].map((it) => ({ ...it, total: it.uses.length > 1 ? totalQty(it.uses.map((u) => u.qty)) : "",
       optional: it.uses.every((u) => u.optional) }))
     .sort((a, b) => a.name.localeCompare(b.name));
   // When an item's alternative is also on the list (or is a basic), say so: buying one may cover both.
@@ -155,7 +197,7 @@ function planSuggestions(limit = 4) {
   const w = ingredientWeights();
   const buying = new Map();
   plan.forEach((r) => matchKeys(r).forEach((name, k) => buying.set(k, name)));
-  return window.RECIPES.filter((r) => !inPlan(r.id))
+  return visibleRecipes().filter((r) => !inPlan(r.id))
     .map((r) => {
       const keys = matchKeys(r);
       const shared = [...keys.keys()].filter((k) => buying.has(k)).sort((a, b) => w(b) - w(a));

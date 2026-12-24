@@ -89,6 +89,15 @@
         </label>
       </div>
 
+      <div class="form-row">
+        <label class="field">Difficulty
+          <select name="difficulty" class="difficulty-select"></select>
+        </label>
+        <div class="field grow">Goes well with <span class="hint">(sides, sauces, desserts… linked both ways)</span>
+          <div id="goes-with" class="goes-with"></div>
+        </div>
+      </div>
+
       <fieldset>
         <legend>Ingredients *</legend>
         <p class="hint">Use simple names (e.g. "garlic", not "2 cloves minced garlic"), and pick from the suggestions where possible so matching works. Click <strong>⋯</strong> to say which <strong>part</strong> of the recipe it's for (e.g. sauce), an <strong>or</strong> alternative, or a <strong>note</strong>.</p>
@@ -103,7 +112,7 @@
       </label>
 
       <p id="form-error" class="error" hidden></p>
-      <div class="btn-row">
+      <div class="btn-row save-bar">
         <button type="submit" id="submit-btn" class="btn">Save recipe</button>
         <a id="cancel-btn" class="btn btn-secondary" hidden>Cancel</a>
       </div>
@@ -203,17 +212,44 @@
     function addRow(item = "", qty = "", extras = {}) {
       const x = ingredientExtrasHtml(extras);
       const row = document.createElement("div");
-      row.className = "ingredient-row";
+      row.className = "ingredient-row web-row";
       row.innerHTML = `
         <input class="ing-item" list="known-ingredients" placeholder="Ingredient" value="${escapeHtml(item)}" />
         <input class="ing-qty" placeholder="Amount (e.g. 500 g)" value="${escapeHtml(qty)}" />
         ${x.button}
+        <span class="move-btns">
+          <button type="button" class="move" data-move="-1" aria-label="Move up" title="Move up">▲</button>
+          <button type="button" class="move" data-move="1" aria-label="Move down" title="Move down">▼</button>
+        </span>
         <button type="button" class="remove" aria-label="Remove ingredient">✕</button>
         ${x.panel}`;
       row.querySelector(".remove").onclick = () => { row.remove(); if (!rows.children.length) addRow(); };
       rows.appendChild(row);
     }
     $("add-row").onclick = () => { addRow(); rows.lastChild.querySelector("input").focus(); };
+    // ▲ / ▼ move an ingredient up or down.
+    rows.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-move]");
+      if (!btn) return;
+      const row = btn.closest(".ingredient-row");
+      const target = btn.dataset.move === "-1" ? row.previousElementSibling : row.nextElementSibling;
+      if (!target) return;
+      btn.dataset.move === "-1" ? rows.insertBefore(row, target) : rows.insertBefore(target, row);
+      row.classList.add("moved");
+      setTimeout(() => row.classList.remove("moved"), 400);
+      btn.focus();
+      if (row.scrollIntoView) row.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    });
+
+    // The method box grows as you type (easier on a phone than scrolling inside a small box).
+    const stepsBox = field("steps");
+    const growSteps = () => { stepsBox.style.height = "auto"; stepsBox.style.height = Math.max(stepsBox.scrollHeight + 2, 140) + "px"; };
+    stepsBox.addEventListener("input", growSteps);
+
+    // ---------- Difficulty + goes well with ----------
+    field("difficulty").innerHTML = difficultyOptionsHtml(0);
+    const goesWith = setupGoesWith($("goes-with"), () => window.RECIPES.map((r) => ({ id: r.id, title: r.title, goes_with: r.goes_with })));
+    goesWith.set([]);
 
     // ---------- Edit mode: add.html?edit=<recipe id> ----------
     const editId = new URLSearchParams(location.search).get("edit");
@@ -231,6 +267,8 @@
       field("time").value = editing.time || "";
       field("serves").value = editing.serves || "";
       field("tags").value = (editing.tags || []).join(", ");
+      field("difficulty").innerHTML = difficultyOptionsHtml(editing.difficulty);
+      goesWith.set(editing.goes_with || [], editing.id);
       field("steps").value = stepsFromRecipe(editing).join("\n");
       if (/^https?:/i.test(editing.image || "")) field("image").value = editing.image;
       else currentImage = editing.image || "";
@@ -282,6 +320,7 @@
     };
     field("title").addEventListener("input", () => pendingImage && renderImage());
     renderImage();
+    growSteps();
 
     // ---------- Save ----------
     let lastRecipe = null;
@@ -306,6 +345,8 @@
         time: Number(field("time").value),
         serves: Number(field("serves").value),
         tags: field("tags").value.split(",").map(norm).filter(Boolean),
+        difficulty: cleanDifficulty(field("difficulty").value),
+        goes_with: goesWith.get(),
         ingredients, steps
       };
       lastRecipe = recipe;
